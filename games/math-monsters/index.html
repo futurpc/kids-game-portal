@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Math Monsters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, giggly, encouraging; every number is spoken; nothing needs reading
+   IDEA: a hungry pet monster, Munchy, who lives in a candy-coloured playroom; every game feeds or helps him
+   PICTURE: Munchy, big, on the home screen wearing the outfits he's earned; each game is a stage built from big tappable things
+   COLOUR and TYPE: teal monster, sunny yellow, coral, sky blue; Baloo 2 rounded, huge numerals
+   LAYOUT: top bar (home, game, progress, gems), one stage that fills the screen, big answer buttons at the bottom */
+:root{--bg:#fff6dc;--ink:#2b2340;--teal:#2ec4b6;--coral:#ff6b5b;--sun:#ffcf1f;--sky:#5cc8ff;--grn:#2fbf4a;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:600 18px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.scr[hidden]{display:none}
+.bar{display:flex;align-items:center;gap:10px;min-height:52px}
+.ib{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.12);flex:none;padding:0}
+.ib svg{width:32px;height:32px}
+.gems{margin-left:auto;display:flex;align-items:center;gap:4px;background:#fff;border-radius:999px;padding:4px 14px 4px 6px;font-size:22px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.gems svg{width:30px;height:30px}
+.prog{display:flex;gap:6px;margin:0 auto}
+.prog i{width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.1)}
+.prog i.on{background:var(--grn)}
+.gt{display:flex;align-items:center;gap:6px;font-size:22px;font-weight:800}
+.gt svg{width:36px;height:36px}
+/* home */
+#home{background:linear-gradient(#bdeeff,#fff6dc 60%)}
+.hero{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:center;max-width:1100px;width:100%;margin:0 auto;min-height:0}
+.pet{display:grid;justify-items:center;gap:6px;min-height:0}
+.pet h1{margin:0;font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;color:#167a71}
+.pet .mon{width:min(100%,340px);max-height:42vh;cursor:pointer}
+.next{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:4px 14px 4px 6px;box-shadow:0 4px 0 rgba(0,0,0,.1);font-size:17px}
+.next svg{width:40px;height:40px}
+.next b{font-size:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.tile{background:var(--card);border-radius:26px;padding:10px 10px 8px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:grid;justify-items:center;gap:2px;font-size:19px;font-weight:800;line-height:1.1;text-align:center}
+.tile svg{width:100%;max-width:130px;aspect-ratio:1}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+/* game stage */
+#game{background:var(--gbg,#fff6dc)}
+.stage{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:0;overflow:hidden}
+.ask{display:flex;align-items:center;gap:10px;background:#fff;border-radius:999px;padding:6px 18px 6px 8px;box-shadow:0 4px 0 rgba(0,0,0,.1);font-size:clamp(20px,3.2vw,28px);font-weight:800;max-width:100%}
+.ask .spk{width:46px;height:46px;border-radius:50%;background:var(--sky);display:grid;place-items:center;flex:none}
+.ask .spk svg{width:28px;height:28px}
+.ask .n{font-size:1.4em;color:var(--coral)}
+.choices{display:flex;gap:clamp(10px,2vw,20px);flex-wrap:wrap;justify-content:center}
+.ch{width:clamp(84px,14vw,120px);aspect-ratio:1;border-radius:28px;background:#fff;font-size:clamp(44px,7vw,64px);font-weight:800;box-shadow:0 7px 0 rgba(0,0,0,.14);line-height:1}
+.ch:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.14)}
+.ch.good{background:var(--grn);color:#fff}
+.ch.bad{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.it{width:var(--s,48px);height:var(--s,48px);display:block}
+.hl{filter:drop-shadow(0 0 6px #ffcf1f) drop-shadow(0 0 2px #ff8a1f);transform:scale(1.18);transition:transform .15s}
+/* feed */
+.feed{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:center;width:100%;max-width:980px;flex:1;min-height:0}
+.feed .mon{width:100%;max-height:48vh}
+.plate{background:radial-gradient(circle,#fff 60%,#e9e4d6 61%,#fff 70%);border-radius:50%;aspect-ratio:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;padding:16%;max-height:46vh;margin:auto;width:100%;max-width:380px}
+.plate button{background:none;padding:0;--s:clamp(44px,7vw,62px)}
+.belly{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.belly i{width:24px;height:24px;border-radius:50%;background:#d28b3c;box-shadow:inset -3px -3px 0 rgba(0,0,0,.15)}
+.acts{display:flex;gap:14px;justify-content:center}
+.bigb{min-height:72px;border-radius:999px;padding:6px 26px;font-size:28px;font-weight:800;display:flex;align-items:center;gap:8px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.bigb svg{width:40px;height:40px}
+.bigb.ok{background:var(--grn);color:#fff}.bigb.un{background:#fff}
+.fly{position:fixed;z-index:20;pointer-events:none;transition:left .45s cubic-bezier(.4,0,.6,1),top .45s cubic-bezier(.3,-.4,.6,1),transform .45s;--s:56px}
+/* balloons */
+.sky{position:absolute;inset:70px 0 0 0;overflow:hidden}
+.bal{position:absolute;bottom:-160px;width:clamp(78px,12vw,110px);aspect-ratio:.8;background:none;padding:0;animation:rise var(--d,9s) linear infinite;animation-delay:var(--dl,0s)}
+.bal svg{width:100%;height:auto;overflow:visible}
+.bal.pop{animation:popb .3s forwards}
+@keyframes rise{to{transform:translateY(calc(-100vh - 200px))}}
+@keyframes popb{to{transform:scale(1.6);opacity:0}}
+.bal.no svg{animation:shake .4s}
+/* more / less */
+.plates2{display:flex;gap:clamp(14px,4vw,40px);justify-content:center;flex-wrap:wrap}
+.pl{background:#fff;border-radius:36px;padding:14px;width:clamp(150px,36vw,330px);aspect-ratio:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;box-shadow:0 8px 0 rgba(0,0,0,.12);--s:clamp(34px,6vw,56px)}
+.pl .dig{font-size:clamp(80px,16vw,150px);font-weight:800;line-height:1}
+.pl.good{box-shadow:0 0 0 8px var(--grn),0 8px 0 rgba(0,0,0,.12)}
+.pl.bad{animation:shake .4s}
+/* train */
+.train{display:flex;align-items:flex-end;gap:6px;max-width:100%;overflow:hidden;padding:0 4px}
+.car{background:var(--cc,#ff6b5b);border-radius:14px 14px 6px 6px;padding:10px;min-width:120px;min-height:100px;display:flex;flex-wrap:wrap;gap:4px;align-content:center;justify-content:center;position:relative;margin-bottom:22px;--s:clamp(34px,5.5vw,50px);max-width:44vw}
+.car::before,.car::after{content:"";position:absolute;bottom:-20px;width:28px;height:28px;border-radius:50%;background:#2b2340;box-shadow:inset 0 0 0 7px #2b2340,inset 0 0 0 11px #c9ced6}
+.car::before{left:12px}.car::after{right:12px}
+.plus{font-size:44px;font-weight:800;align-self:center;margin-bottom:22px}
+.wire{position:relative;width:min(92%,700px);height:150px;--s:clamp(46px,8vw,70px)}
+.wire::before{content:"";position:absolute;left:0;right:0;top:96px;height:4px;background:#5a4b3a;border-radius:2px}
+.wire .birds{position:absolute;left:0;right:0;top:30px;display:flex;justify-content:center;gap:clamp(6px,2vw,18px)}
+.wire .it{transition:transform 1.2s ease-in,opacity 1.2s}
+.wire .it.away{transform:translate(160px,-220px) rotate(20deg);opacity:0}
+/* dice race */
+.race{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;width:100%;max-width:1100px;flex:1;min-height:0;align-items:center}
+.board{display:grid;gap:6px;grid-auto-rows:1fr;width:100%;max-height:100%;aspect-ratio:var(--ar)}
+.cell{background:#fff;border-radius:12px;display:grid;place-items:center;font-size:clamp(14px,2vw,20px);font-weight:800;color:#b9b2a3;position:relative;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.cell.goal{background:var(--sun);color:#3a2400}
+.cell .tk{position:absolute;width:58%;height:58%;transition:transform .2s}
+.cell .tk.me{left:4%;top:4%}.cell .tk.rb{right:4%;bottom:4%}
+.dpanel{display:grid;justify-items:center;gap:12px}
+.dice{display:flex;gap:12px}
+.die{width:clamp(90px,14vw,130px);aspect-ratio:1;background:#fff;border-radius:22px;box-shadow:0 7px 0 rgba(0,0,0,.15);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;gap:4%}
+.die i{border-radius:50%;background:#2b2340;visibility:hidden}
+.die i.on{visibility:visible}
+.die i.hl{background:var(--coral);transform:scale(1.3)}
+.die.roll{animation:roll .5s}
+@keyframes roll{50%{transform:rotate(180deg) scale(.8)}}
+.turn{font-size:24px;font-weight:800;display:flex;align-items:center;gap:8px}
+.turn svg{width:44px;height:44px}
+.nums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}
+.nums .ch{width:auto;font-size:clamp(30px,4.5vw,44px);border-radius:18px}
+/* win overlay */
+.ov{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(43,35,64,.5);padding:16px}
+.ov[hidden]{display:none}
+.card{background:#fff;border-radius:32px;padding:20px 24px;text-align:center;max-width:440px;width:100%;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.card h2{margin:0;font-size:clamp(36px,8vw,52px);line-height:1.05;font-weight:800;color:var(--coral)}
+.card .mon{width:200px;max-width:60%}
+.card p{margin:6px 0;font-size:22px}
+.card .rb{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.conf{position:fixed;top:-20px;width:14px;height:14px;border-radius:3px;z-index:40;animation:fall 1.6s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.mon .eye{transition:transform .2s}
+.mon.jump{animation:jump .5s}
+@keyframes jump{40%{transform:translateY(-18px) scale(1.04,.96)}}
+@media (max-width:700px){
+ .hero{grid-template-columns:minmax(0,1fr);overflow:auto;align-items:start}
+ .pet .mon{max-height:26vh}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .feed{grid-template-columns:minmax(0,1fr)}.feed .mon{max-height:26vh}.plate{max-height:30vh}
+ .race{grid-template-columns:minmax(0,1fr)}
+ .gt span{display:none}
+}
+@media (prefers-reduced-motion:reduce){.bal{animation-duration:30s}.mon.jump,.die.roll{animation:none}}
+</style>
+</head>
+<body>
+<section class="scr" id="home">
+  <div class="bar"><a class="ib" href="/" aria-label="Portal home"><svg viewBox="0 0 40 40"><path d="M6 20L20 7l14 13" stroke="#ff5a36" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 18v15h20V18" fill="#ffcf1f"/><rect x="17" y="24" width="7" height="9" rx="2" fill="#ff5a36"/></svg></a><div class="gems" id="gemsH"></div></div>
+  <div class="hero">
+    <div class="pet"><h1>Math Monsters</h1><div id="petM"></div><div class="next" id="next"></div></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</section>
+<section class="scr" id="game" hidden>
+  <div class="bar"><button class="ib" id="back" aria-label="Back to Munchy"><svg viewBox="0 0 40 40"><path d="M24 8L12 20l12 12" stroke="#2b2340" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="gt" id="gt"></div><div class="prog" id="prog"></div><div class="gems" id="gemsG"></div></div>
+  <div class="stage" id="stage"></div>
+</section>
+<div class="ov" id="win" hidden><div class="card" id="winC"></div></div>
+
+<script>
+{
+const NAME='Buddy';
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n),rint=(a,b)=>a+rnd(b-a+1),shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+
+// ---------- sound + voice ----------
+let ac;const A=()=>{if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac};
+function tone(f,t0,d,type='sine',vol=.15,f2){const a=A();if(!a)return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(vol,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d+.05)}
+const SND={pop:()=>tone(500,0,.12,'sine',.2,1000),yes:()=>[660,880,1175].forEach((f,i)=>tone(f,i*.09,.22,'triangle',.16)),no:()=>tone(260,0,.25,'triangle',.15,190),
+ munch:()=>{tone(180,0,.08,'square',.08,120);tone(160,.12,.08,'square',.08,110)},boing:()=>tone(200,0,.3,'sine',.18,600),tada:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.35,'triangle',.18)),
+ hop:()=>tone(400,0,.12,'sine',.15,800),dice:()=>{for(let i=0;i<6;i++)tone(300+rnd(500),i*.06,.05,'square',.05)},fly:()=>tone(900,0,.5,'sine',.1,1600)};
+let voices=[];const pickV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};pickV();try{speechSynthesis.onvoiceschanged=pickV}catch(e){}
+function say(t,o={}){return new Promise(res=>{try{if(!o.queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=o.rate||.92;u.pitch=1.25;const v=voices.find(v=>/en[-_](US|GB)/i.test(v.lang)&&/female|samantha|karen|google us/i.test(v.name))||voices.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,600+t.length*85);speechSynthesis.speak(u)}catch(e){res()}})}
+function confetti(){const cs=['#ff6b5b','#ffcf1f','#2fbf4a','#5cc8ff','#ff5fb0','#2ec4b6'];for(let i=0;i<34;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'%';c.style.background=cs[i%cs.length];c.style.animationDelay=Math.random()*.4+'s';c.style.borderRadius=i%3?'3px':'50%';document.body.appendChild(c);setTimeout(()=>c.remove(),2300)}}
+
+// ---------- pictures ----------
+const ITEMS={
+ cookie:'<circle cx="20" cy="20" r="16" fill="#d9a05b"/><circle cx="20" cy="20" r="16" fill="none" stroke="#b97a35" stroke-width="2"/><circle cx="14" cy="15" r="2.6" fill="#5a3418"/><circle cx="24" cy="13" r="2.2" fill="#5a3418"/><circle cx="26" cy="23" r="2.6" fill="#5a3418"/><circle cx="16" cy="25" r="2.2" fill="#5a3418"/><circle cx="20" cy="19" r="1.8" fill="#5a3418"/>',
+ apple:'<circle cx="20" cy="23" r="14" fill="#ff4a3d"/><path d="M20 10 V5" stroke="#6b3d1f" stroke-width="3" stroke-linecap="round"/><path d="M21 9 Q28 2 32 7 Q26 12 21 9Z" fill="#2fbf4a"/><circle cx="14" cy="18" r="3.5" fill="#fff" opacity=".5"/>',
+ duck:'<ellipse cx="18" cy="27" rx="14" ry="9" fill="#ffcf1f"/><circle cx="26" cy="14" r="8" fill="#ffcf1f"/><path d="M33 14 L39 16 L33 18Z" fill="#ff8a1f"/><circle cx="28" cy="12" r="1.8" fill="#222"/><path d="M8 25 Q14 21 20 26" stroke="#e0a800" stroke-width="2" fill="none"/>',
+ bird:'<ellipse cx="20" cy="24" rx="12" ry="10" fill="#5cc8ff"/><circle cx="26" cy="15" r="7" fill="#5cc8ff"/><path d="M32 15 L38 17 L32 19Z" fill="#ff8a1f"/><circle cx="28" cy="13" r="1.6" fill="#222"/><path d="M10 22 Q16 18 22 24" stroke="#2f8fd6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M17 33 v5 M23 33 v5" stroke="#ff8a1f" stroke-width="2"/>',
+ fish:'<ellipse cx="18" cy="20" rx="14" ry="10" fill="#ff8a1f"/><path d="M30 20 L39 12 L39 28Z" fill="#ff8a1f"/><circle cx="11" cy="17" r="2.2" fill="#222"/><path d="M18 12 Q22 20 18 28" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>',
+ star:'<polygon points="20,3 24.5,15 37,15 27,23 31,36 20,28 9,36 13,23 3,15 15.5,15" fill="#ffcf1f" stroke="#e0a800" stroke-width="1.5" stroke-linejoin="round"/>',
+ frog:'<ellipse cx="20" cy="26" rx="16" ry="11" fill="#5ccf5c"/><circle cx="12" cy="14" r="6" fill="#5ccf5c"/><circle cx="28" cy="14" r="6" fill="#5ccf5c"/><circle cx="12" cy="14" r="3" fill="#fff"/><circle cx="28" cy="14" r="3" fill="#fff"/><circle cx="12" cy="14" r="1.6" fill="#222"/><circle cx="28" cy="14" r="1.6" fill="#222"/><path d="M13 28 Q20 33 27 28" stroke="#1d6b1d" stroke-width="2" fill="none"/>'
+};
+const item=(k,cls='')=>`<svg class="it ${cls}" viewBox="0 0 40 40">${ITEMS[k]}</svg>`;
+const GEM='<svg viewBox="0 0 40 40"><path d="M8 15 L14 7 H26 L32 15 L20 34Z" fill="#5cc8ff"/><path d="M8 15 H32 L20 34Z" fill="#2f8fd6"/><path d="M14 7 L17 15 L20 7 L23 15 L26 7" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/></svg>';
+const SPK='<svg viewBox="0 0 40 40"><path d="M7 16h6l10-7v22l-10-7H7z" fill="#fff"/><path d="M28 14q5 6 0 12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+const ACC=[{k:'bow',need:5,say:'a bow tie'},{k:'glasses',need:15,say:'cool glasses'},{k:'hat',need:30,say:'a party hat'},{k:'cape',need:50,say:'a super cape'},{k:'crown',need:80,say:'a golden crown'}];
+const ACCD={
+ cape:'<path d="M40 110 Q20 190 50 196 H150 Q180 190 160 110Z" fill="#ff4a3d"/>',
+ bow:'<path d="M100 186 L78 174 V198Z M100 186 L122 174 V198Z" fill="#ff5fb0"/><circle cx="100" cy="186" r="6" fill="#e0408f"/>',
+ glasses:'<g fill="rgba(30,30,40,.85)" stroke="#2b2340" stroke-width="4"><circle cx="72" cy="92" r="22"/><circle cx="128" cy="92" r="22"/></g><path d="M94 90 H106" stroke="#2b2340" stroke-width="4"/><path d="M62 84 l10 -6" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>',
+ hat:'<path d="M78 46 L100 0 L122 46Z" fill="#5cc8ff"/><path d="M84 34 L116 34 M90 22 L110 22" stroke="#ffcf1f" stroke-width="5"/><circle cx="100" cy="0" r="7" fill="#ffcf1f"/>',
+ crown:'<path d="M66 50 L70 18 L86 34 L100 10 L114 34 L130 18 L134 50Z" fill="#ffcf1f" stroke="#e0a800" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="38" r="5" fill="#ff4a3d"/><circle cx="82" cy="42" r="4" fill="#5cc8ff"/><circle cx="118" cy="42" r="4" fill="#2fbf4a"/>'
+};
+function monster(mood='smile',accs=null,cls=''){
+  const a=accs||owned();const has=k=>a.includes(k);
+  const mouth=mood==='open'?'<g id="mouth"><ellipse cx="100" cy="146" rx="36" ry="27" fill="#5a1f2e"/><ellipse cx="100" cy="160" rx="20" ry="9" fill="#ff7a8a"/><path d="M76 128 l6 9 l6 -9 M112 128 l6 9 l6 -9" fill="#fff"/></g>'
+   :mood==='chew'?'<g id="mouth"><path d="M80 146 Q100 132 120 146 Q100 160 80 146Z" fill="#5a1f2e"/></g>'
+   :mood==='sad'?'<g id="mouth"><path d="M78 154 Q100 136 122 154" stroke="#5a1f2e" stroke-width="7" fill="none" stroke-linecap="round"/></g>'
+   :'<g id="mouth"><path d="M74 138 Q100 170 126 138Z" fill="#5a1f2e"/><path d="M84 141 h32 v6 h-32z" fill="#fff"/></g>';
+  return `<svg class="mon ${cls}" viewBox="0 -14 200 216" aria-label="Munchy the monster">
+   ${has('cape')?ACCD.cape:''}
+   <path d="M52 58 L44 26 L70 46Z M148 58 L156 26 L130 46Z" fill="#ffcf1f"/>
+   <ellipse cx="62" cy="192" rx="22" ry="10" fill="#1f9a8f"/><ellipse cx="138" cy="192" rx="22" ry="10" fill="#1f9a8f"/>
+   <path d="M30 120 Q30 44 100 44 Q170 44 170 120 Q170 190 100 190 Q30 190 30 120Z" fill="#2ec4b6"/>
+   <ellipse cx="100" cy="150" rx="46" ry="34" fill="#7fe0d6" opacity=".6"/>
+   <ellipse cx="28" cy="128" rx="12" ry="20" fill="#2ec4b6" transform="rotate(20 28 128)"/><ellipse cx="172" cy="128" rx="12" ry="20" fill="#2ec4b6" transform="rotate(-20 172 128)"/>
+   <circle cx="72" cy="92" r="20" fill="#fff"/><circle cx="128" cy="92" r="20" fill="#fff"/>
+   <g class="eye"><circle cx="76" cy="95" r="9" fill="#2b2340"/><circle cx="132" cy="95" r="9" fill="#2b2340"/><circle cx="79" cy="91" r="3" fill="#fff"/><circle cx="135" cy="91" r="3" fill="#fff"/></g>
+   <circle cx="52" cy="122" r="8" fill="#ff8fab" opacity=".6"/><circle cx="148" cy="122" r="8" fill="#ff8fab" opacity=".6"/>
+   ${has('glasses')?ACCD.glasses:''}${mouth}${has('bow')?ACCD.bow:''}${has('crown')?ACCD.crown:has('hat')?ACCD.hat:''}
+  </svg>`;
+}
+const ACCVB={bow:'74 168 52 36',glasses:'46 66 108 52',hat:'72 -10 56 60',cape:'15 105 170 95',crown:'62 6 76 48'};
+const accIcon=k=>`<svg viewBox="${ACCVB[k]}">${ACCD[k]}</svg>`;
+
+// ---------- state ----------
+let S={gems:0,lv:{feed:1,pop:1,more:1,train:1,dice:1},streak:{}};
+try{const s=JSON.parse(localStorage.getItem('mathmon'));if(s&&typeof s.gems==='number')S={...S,...s,lv:{...S.lv,...s.lv},streak:{}}}catch(e){}
+const save=()=>{try{localStorage.setItem('mathmon',JSON.stringify({gems:S.gems,lv:S.lv}))}catch(e){}};
+const owned=()=>ACC.filter(a=>S.gems>=a.need).map(a=>a.k);
+const MAXLV={feed:3,pop:3,more:3,train:4,dice:2};
+function gemsUI(){const h=`${GEM}<span>${S.gems}</span>`;$('gemsH').innerHTML=h;$('gemsG').innerHTML=h}
+
+// ---------- shell ----------
+const GAMES={
+ feed:{name:'Feed Munchy',bg:'#ffe9c7',icon:`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ffe9c7"/><g transform="translate(8 14) scale(.42)">${'<path d="M30 120 Q30 44 100 44 Q170 44 170 120 Q170 190 100 190 Q30 190 30 120Z" fill="#2ec4b6"/><circle cx="72" cy="92" r="18" fill="#fff"/><circle cx="128" cy="92" r="18" fill="#fff"/><circle cx="76" cy="95" r="8" fill="#2b2340"/><circle cx="132" cy="95" r="8" fill="#2b2340"/><ellipse cx="100" cy="146" rx="34" ry="25" fill="#5a1f2e"/>'}</g><g transform="translate(62 54) scale(.85)">${ITEMS.cookie}</g></svg>`},
+ pop:{name:'Balloon Pop',bg:'#d8f3ff',icon:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#d8f3ff"/><ellipse cx="38" cy="42" rx="18" ry="22" fill="#ff6b5b"/><ellipse cx="64" cy="48" rx="18" ry="22" fill="#ffcf1f"/><path d="M38 64 q-4 10 2 22 M64 70 q4 8 -2 18" stroke="#888" stroke-width="2" fill="none"/><text x="38" y="50" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">3</text><text x="64" y="56" text-anchor="middle" font-size="22" font-weight="800" fill="#7a5a00" font-family="Baloo 2,sans-serif">7</text></svg>'},
+ more:{name:'Who Has More?',bg:'#e8ffe0',icon:`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e8ffe0"/><circle cx="30" cy="56" r="20" fill="#fff"/><circle cx="72" cy="56" r="20" fill="#fff"/><g transform="translate(20 44) scale(.5)">${ITEMS.apple}</g><g transform="translate(56 38) scale(.42)">${ITEMS.apple}</g><g transform="translate(70 52) scale(.42)">${ITEMS.apple}</g><g transform="translate(58 58) scale(.42)">${ITEMS.apple}</g></svg>`},
+ train:{name:'Animal Train',bg:'#fff0f5',icon:`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ffe0ea"/><rect x="14" y="40" width="34" height="28" rx="6" fill="#ff6b5b"/><rect x="52" y="40" width="34" height="28" rx="6" fill="#5cc8ff"/><circle cx="22" cy="72" r="6" fill="#2b2340"/><circle cx="40" cy="72" r="6" fill="#2b2340"/><circle cx="60" cy="72" r="6" fill="#2b2340"/><circle cx="78" cy="72" r="6" fill="#2b2340"/><g transform="translate(19 30) scale(.6)">${ITEMS.duck}</g><g transform="translate(57 30) scale(.6)">${ITEMS.duck}</g><text x="50" y="30" text-anchor="middle" font-size="20" font-weight="800" fill="#2b2340" font-family="Baloo 2,sans-serif">+</text></svg>`},
+ dice:{name:'Dice Race',bg:'#f1ecff',icon:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ece6ff"/><rect x="22" y="22" width="56" height="56" rx="12" fill="#fff" stroke="#2b2340" stroke-width="3"/><circle cx="36" cy="36" r="6" fill="#2b2340"/><circle cx="50" cy="50" r="6" fill="#2b2340"/><circle cx="64" cy="64" r="6" fill="#2b2340"/><circle cx="64" cy="36" r="6" fill="#2b2340"/><circle cx="36" cy="64" r="6" fill="#2b2340"/></svg>'}
+};
+let cur=null,round=0,busy=false;
+const ROUNDS=5;
+function showHome(){speechSynthesis.cancel();cur=null;$('game').hidden=true;$('home').hidden=false;$('win').hidden=true;
+  $('petM').innerHTML=monster('smile');gemsUI();
+  const nx=ACC.find(a=>S.gems<a.need);
+  $('next').innerHTML=nx?`${accIcon(nx.k)}<span>Next prize</span><b>${S.gems} / ${nx.need}</b>${GEM.replace('<svg','<svg style="width:26px;height:26px"')}`:`${GEM}<b>Munchy has every prize!</b>`;
+  $('tiles').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="tile" data-g="${k}">${g.icon}${g.name}</button>`).join('');
+}
+$('tiles').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t){A();openGame(t.dataset.g)}});
+$('petM').addEventListener('click',()=>{A();const m=$('petM').querySelector('.mon');m.classList.remove('jump');void m.offsetWidth;m.classList.add('jump');SND.boing();say(pick([`Hi ${NAME}! Let's play!`,'Hee hee! That tickles!','I love numbers! And cookies!',`I'm Munchy! Pick a game!`]))});
+const pick=a=>a[rnd(a.length)];
+$('back').onclick=()=>{SND.pop();showHome()};
+function openGame(k){cur=k;round=0;busy=false;const g=GAMES[k];$('home').hidden=true;$('game').hidden=false;$('game').style.setProperty('--gbg',g.bg);$('stage').style.justifyContent='';
+  $('gt').innerHTML=`${g.icon}<span>${g.name}</span>`;gemsUI();progUI();PLAY[k].start()}
+function progUI(){if(cur==='dice'){$('prog').innerHTML='';return}$('prog').innerHTML=Array.from({length:ROUNDS},(_,i)=>`<i class="${i<round?'on':''}"></i>`).join('')}
+const lv=()=>S.lv[cur];
+function adapt(ok){const st=S.streak;st[cur]=st[cur]||{r:0,w:0};if(ok){st[cur].r++;st[cur].w=0;if(st[cur].r>=3&&S.lv[cur]<MAXLV[cur]){S.lv[cur]++;st[cur].r=0}}else{st[cur].w++;st[cur].r=0;if(st[cur].w>=2&&S.lv[cur]>1){S.lv[cur]--;st[cur].w=0}}save()}
+async function good(text,firstTry=true){SND.yes();S.gems++;gemsUI();adapt(firstTry);save();await say(text);}
+async function nextRound(){round++;progUI();if(round>=ROUNDS){await sleep(200);win()}else PLAY[cur].q()}
+function win(extra=''){const before=ACC.filter(a=>S.gems-(cur==='dice'?0:0)>=a.need);confetti();SND.tada();
+  const unl=ACC.filter(a=>a.need<=S.gems&&!(lastOwned.includes(a.k)));lastOwned=owned();
+  $('winC').innerHTML=`<h2>Hooray!</h2>${monster('smile',null,'jump')}<p>${extra||'You did it!'}</p><p style="display:flex;align-items:center;justify-content:center;gap:6px">${GEM.replace('<svg','<svg style="width:34px;height:34px"')} <b style="font-size:30px">${S.gems}</b></p>${unl.length?`<p><b>New for Munchy:</b></p><div style="width:120px;margin:auto">${accIcon(unl[0].k)}</div>`:''}<div class="rb"><button class="bigb ok" id="again">Again!</button><button class="bigb un" id="home2">Munchy</button></div>`;
+  $('win').hidden=false;
+  say(unl.length?`Hooray ${NAME}! Munchy got ${unl[0].say}!`:`Hooray ${NAME}! Great job!`);
+  $('again').onclick=()=>{$('win').hidden=true;openGame(cur)};$('home2').onclick=showHome;
+}
+let lastOwned=owned();
+function askBar(html,speak){return `<div class="ask"><button class="spk" aria-label="Say it again" data-say="${speak.replace(/"/g,'&quot;')}">${SPK}</button><span>${html}</span></div>`}
+$('stage').addEventListener('click',e=>{const s=e.target.closest('.spk');if(s){A();say(s.dataset.say)}});
+
+// ---------- games ----------
+const PLAY={};
+// 1. Feed Munchy: counting out an exact amount
+PLAY.feed={start(){this.q()},q(){
+  const max=[5,7,10][lv()-1],n=rint(1,max),food=pick(['cookie','apple','fish']),extra=Math.min(12,n+rint(2,4));
+  const st=$('stage');let eaten=0;busy=false;
+  const word=food==='fish'?'fish':food+'s',one=food;
+  const ask=`Munchy wants ${NUMW[n]} ${n===1?one:word}!`;
+  st.innerHTML=`${askBar(`Feed me <span class="n">${n}</span> ${item(food).replace('class="it ','style="width:38px;height:38px;display:inline-block;vertical-align:middle" class="it ')}`,ask)}
+   <div class="feed"><div style="display:grid;justify-items:center;gap:6px"><div id="fm">${monster('open')}</div><div class="belly" id="belly"></div></div>
+   <div class="plate" id="plate">${Array.from({length:extra},(_,i)=>`<button data-i="${i}" aria-label="${one}">${item(food)}</button>`).join('')}</div></div>
+   <div class="acts"><button class="bigb un" id="undo" aria-label="Take one back"><svg viewBox="0 0 40 40"><path d="M14 10 L6 18 L14 26" stroke="#2b2340" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 18 H24 a9 9 0 0 1 0 18 H18" stroke="#2b2340" stroke-width="4" fill="none" stroke-linecap="round"/></svg></button><button class="bigb ok" id="done"><svg viewBox="0 0 40 40"><path d="M8 21l8 8 16-17" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Done</button></div>`;
+  say(ask+' Tap the food, then press done.');
+  let tries=0;const stack=[];
+  const belly=()=>{$('belly').innerHTML='<i></i>'.repeat(eaten)};
+  $('plate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy||b.style.visibility==='hidden')return;A();
+    const r=b.getBoundingClientRect(),m=$('mouth').getBoundingClientRect(),f=document.createElement('div');f.className='fly';f.innerHTML=item(food);f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.appendChild(f);
+    b.style.visibility='hidden';stack.push(b);eaten++;
+    requestAnimationFrame(()=>{f.style.left=(m.left+m.width/2-28)+'px';f.style.top=(m.top+m.height/2-28)+'px';f.style.transform='scale(.4)'});
+    setTimeout(()=>{f.remove();SND.munch();belly();say(NUMW[eaten]+'!')},460)});
+  $('undo').onclick=()=>{if(busy||!stack.length)return;stack.pop().style.visibility='';eaten--;belly();SND.pop();say(NUMW[eaten])};
+  $('done').onclick=async()=>{if(busy)return;busy=true;
+    if(eaten===n){$('fm').innerHTML=monster('chew');await good(`Yum yum! ${NUMW[n]} ${n===1?one:word}! Thank you!`,tries===0);nextRound()}
+    else{tries++;SND.no();adapt(false);$('fm').innerHTML=monster('sad');await say(eaten>n?`Oh! That's ${NUMW[eaten]}. Too many! I wanted ${NUMW[n]}. Tap the arrow to take some back.`:`I only got ${NUMW[eaten]}. I want ${NUMW[n]}! Give me ${NUMW[n-eaten]} more.`);$('fm').innerHTML=monster('open');busy=false}};
+}};
+// 2. Balloon Pop: recognise numerals
+PLAY.pop={start(){this.q()},q(){
+  const max=[5,10,20][lv()-1],t=rint(1,max);const set=new Set([t]);while(set.size<Math.min(6,max))set.add(rint(1,max));const nums=shuffle([...set]);
+  const cols=['#ff6b5b','#ffcf1f','#2fbf4a','#5cc8ff','#ff5fb0','#ff8a1f'];
+  const ask=`Pop number ${NUMW[t]}!`;let tries=0;busy=false;
+  const st=$('stage');st.style.justifyContent='flex-start';
+  st.innerHTML=askBar(`Pop number…`,ask)+`<div class="sky" id="skyB">${nums.map((n,i)=>`<button class="bal" data-n="${n}" aria-label="${n}" style="left:${4+i*(92/nums.length)}%;--d:${8+rnd(4)}s;--dl:-${(i*1.7+rnd(3)).toFixed(1)}s"><svg viewBox="0 0 80 110"><ellipse cx="40" cy="40" rx="36" ry="40" fill="${cols[i%6]}"/><ellipse cx="28" cy="24" rx="8" ry="12" fill="#fff" opacity=".35"/><path d="M36 80 L44 80 L40 86Z" fill="${cols[i%6]}"/><path d="M40 86 q-6 10 2 22" stroke="#888" stroke-width="2" fill="none"/><text x="40" y="54" text-anchor="middle" font-size="42" font-weight="800" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width="2" paint-order="stroke" font-family="Baloo 2,sans-serif">${n}</text></svg></button>`).join('')}</div>`;
+  say(ask);
+  $('skyB').addEventListener('click',async e=>{const b=e.target.closest('.bal');if(!b||busy)return;A();const n=+b.dataset.n;
+    if(n===t){busy=true;b.classList.add('pop');SND.pop();await good(`Pop! That's ${NUMW[t]}!`,tries===0);st.style.justifyContent='';nextRound()}
+    else{tries++;SND.no();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');say(`That's ${NUMW[n]}. Find ${NUMW[t]}!`);if(tries===2)adapt(false)}});
+}};
+// 3. Who has more / fewer
+PLAY.more={start(){this.q()},q(){
+  const L=lv(),max=[6,10,20][L-1];let a=rint(1,max),b=rint(1,max);while(b===a||Math.abs(a-b)>(L===1?5:max))b=rint(1,max);
+  const fewer=L>=2&&rnd(2)===1,food=pick(['apple','cookie','star','fish']),ans=fewer?(a<b?0:1):(a>b?0:1);
+  const ask=fewer?'Which plate has fewer? Less!':'Which plate has more?';let tries=0;busy=false;
+  const plate=(n,i)=>`<button class="pl" data-i="${i}" aria-label="plate ${i+1}">${L===3?`<span class="dig">${n}</span>`:Array.from({length:n},()=>item(food)).join('')}</button>`;
+  $('stage').innerHTML=askBar(fewer?'Which has <span class="n">fewer</span>?':'Which has <span class="n">more</span>?',ask)+`<div class="plates2" id="pls">${plate(a,0)}${plate(b,1)}</div>`;
+  say(ask);
+  $('pls').addEventListener('click',async e=>{const p=e.target.closest('.pl');if(!p||busy)return;A();const i=+p.dataset.i;busy=true;
+    if(i===ans){p.classList.add('good');const n=[a,b];await good(`Yes! ${NUMW[n[i]]} is ${fewer?'less':'more'} than ${NUMW[n[1-i]]}!`,tries===0);nextRound()}
+    else{tries++;SND.no();p.classList.remove('bad');void p.offsetWidth;p.classList.add('bad');adapt(false);
+      if(L<3){await say("Let's count them!");for(const [pi,n] of [[0,a],[1,b]]){const its=$('pls').children[pi].querySelectorAll('.it');for(let j=0;j<n;j++){its[j].classList.add('hl');SND.pop();await say(NUMW[j+1],{rate:1.1});}await sleep(200);its.forEach(x=>x.classList.remove('hl'))}}
+      else await say(`${NUMW[a]} and ${NUMW[b]}. Which is ${fewer?'smaller':'bigger'}?`);
+      busy=false}});
+}};
+// 4. Animal Train: adding, and later taking away
+PLAY.train={start(){this.q()},q(){
+  const L=lv(),sub=L>=3&&rnd(2)===1;let tries=0;busy=false;const st=$('stage');
+  let ans,ask,html;
+  if(!sub){const max=[5,8,10,10][L-1];const a=rint(1,max-1),b=rint(1,max-a);ans=a+b;const an=pick(['duck','frog','bird']);
+    ask=`${NUMW[a]} on the red train, and ${NUMW[b]} on the blue train. How many in all?`;
+    html=askBar(`<span class="n">${a}</span> + <span class="n">${b}</span> = ?`,ask)+`<div class="train" id="tr"><div class="car" style="--cc:#ff6b5b">${Array.from({length:a},()=>item(an)).join('')}</div><span class="plus">+</span><div class="car" style="--cc:#5cc8ff">${Array.from({length:b},()=>item(an)).join('')}</div></div>`;
+    if(L===4){html=html.replace(/<div class="train"[\s\S]*<\/div><\/div>$/,'')} // numbers only at the top level
+  }else{const n=rint(3,L===3?6:10),k=rint(1,n-1);ans=n-k;
+    ask=`${NUMW[n]} birds on the wire. ${NUMW[k]} fly away! How many are left?`;
+    html=askBar(`<span class="n">${n}</span> − <span class="n">${k}</span> = ?`,ask)+`<div class="wire"><div class="birds" id="birds">${Array.from({length:n},()=>item('bird')).join('')}</div></div>`;
+    setTimeout(()=>{const bs=[...document.querySelectorAll('#birds .it')];bs.slice(-k).forEach((b,i)=>setTimeout(()=>{b.classList.add('away');SND.fly()},i*250))},2600)}
+  const opts=new Set([ans]);while(opts.size<3){const o=ans+pick([-2,-1,1,2]);if(o>=0&&o<=20)opts.add(o)}
+  st.innerHTML=html+`<div class="choices" id="chs">${shuffle([...opts]).map(o=>`<button class="ch" data-n="${o}">${o}</button>`).join('')}</div>`;
+  say(ask);
+  $('chs').addEventListener('click',async e=>{const b=e.target.closest('.ch');if(!b||busy)return;A();const n=+b.dataset.n;busy=true;
+    if(n===ans){b.classList.add('good');await good(sub?`Yes! ${NUMW[ans]} birds are left!`:`Yes! ${NUMW[ans]} in all!`,tries===0);nextRound()}
+    else{tries++;SND.no();b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');adapt(false);
+      const its=[...document.querySelectorAll(sub?'#birds .it:not(.away)':'#tr .it')];
+      if(its.length){await say("Let's count together!");for(let j=0;j<its.length;j++){its[j].classList.add('hl');SND.pop();await say(NUMW[j+1],{rate:1.1})}await sleep(300);its.forEach(x=>x.classList.remove('hl'))}
+      else await say('Try again! You can count on your fingers.');
+      busy=false}});
+}};
+// 5. Dice Race: read dot patterns, then count the hops
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const dieHTML=(n,id)=>`<div class="die" id="${id}">${Array.from({length:9},(_,i)=>`<i class="${n&&PIPS[n].includes(i)?'on':''}"></i>`).join('')}</div>`;
+const CAR='<svg viewBox="0 0 40 40"><rect x="4" y="16" width="32" height="12" rx="6" fill="#ff4a3d"/><path d="M11 17l4-7h10l4 7z" fill="#ff4a3d"/><path d="M14 16l3-5h6l3 5z" fill="#bfe9ff"/><circle cx="12" cy="29" r="5" fill="#2b2340"/><circle cx="28" cy="29" r="5" fill="#2b2340"/></svg>';
+const ROBOT='<svg viewBox="0 0 40 40"><rect x="8" y="12" width="24" height="20" rx="5" fill="#9aa3ad"/><circle cx="15" cy="21" r="3.5" fill="#5cc8ff"/><circle cx="25" cy="21" r="3.5" fill="#5cc8ff"/><path d="M15 27h10" stroke="#2b2340" stroke-width="2.5" stroke-linecap="round"/><path d="M20 12V6" stroke="#9aa3ad" stroke-width="3"/><circle cx="20" cy="5" r="3" fill="#ff4a3d"/></svg>';
+PLAY.dice={start(){
+  const L=lv(),two=L===2,N=two?30:20,cols=two?6:5;this.st={me:1,rb:1,N,two,turn:'me'};busy=false;
+  const order=[];for(let r=0;r<N/cols;r++){const row=Array.from({length:cols},(_,c)=>r*cols+c+1);order.push(...(r%2?row.reverse():row))}
+  $('stage').innerHTML=`<div class="race"><div class="board" id="board" style="grid-template-columns:repeat(${cols},minmax(0,1fr));--ar:${cols}/${N/cols}">${order.map(n=>`<div class="cell${n===N?' goal':''}" data-c="${n}">${n===N?'<svg viewBox="0 0 40 40" style="width:70%">'+ITEMS.star+'</svg>':n}</div>`).join('')}</div>
+   <div class="dpanel"><div class="turn" id="turn"></div><div class="dice" id="dice">${dieHTML(0,'d0')}${two?dieHTML(0,'d1'):''}</div><button class="bigb ok" id="roll">Roll!</button><div class="nums" id="nums" hidden></div><div id="tkstart" style="display:flex;gap:8px;align-items:center">${'<span style="width:44px">'+CAR+'</span>'}${NAME} vs ${'<span style="width:44px">'+ROBOT+'</span>'}</div></div></div>`;
+  this.place();this.myTurn();say(`Dice race! Get to the star first. Roll the ${two?'dice':'die'}!`,{queue:false});
+  $('roll').onclick=()=>this.roll();
+  $('nums').addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)this.answer(+b.dataset.n,b)});
+ },
+ q(){},
+ place(){document.querySelectorAll('.tk').forEach(t=>t.remove());const s=this.st;
+  for(const [k,svg] of [['me',CAR],['rb',ROBOT]]){const p=Math.max(1,s[k]);const cell=document.querySelector(`.cell[data-c="${p}"]`);if(cell)cell.insertAdjacentHTML('beforeend',`<span class="tk ${k}">${svg}</span>`)}},
+ myTurn(){$('turn').innerHTML=`<span style="width:44px;display:inline-flex">${CAR}</span>Your turn!`;$('roll').hidden=false;$('nums').hidden=true;busy=false},
+ async roll(){if(busy)return;busy=true;A();const s=this.st;SND.dice();
+  const d=[rint(1,6)];if(s.two)d.push(rint(1,6));this.d=d;this.tries=0;
+  d.forEach((v,i)=>{const el=$('d'+i);el.outerHTML=dieHTML(v,'d'+i);const n=$('d'+i);n.classList.add('roll')});
+  $('roll').hidden=true;await sleep(550);
+  const total=d.reduce((a,b)=>a+b,0),hi=s.two?12:6;const lo=Math.max(s.two?2:1,Math.min(total-2,hi-5)),opts=Array.from({length:6},(_,i)=>lo+i);
+  $('nums').innerHTML=opts.map(o=>`<button class="ch" data-n="${o}">${o}</button>`).join('');$('nums').hidden=false;
+  await say(s.two?'How many dots on both dice?':'How many dots?');busy=false},
+ async answer(n,b){if(busy)return;busy=true;A();const s=this.st,total=this.d.reduce((a,b)=>a+b,0);
+  if(n===total){b.classList.add('good');SND.yes();S.gems++;gemsUI();adapt(this.tries===0);await say(`${NUMW[total]}! Hop hop!`);$('nums').hidden=true;await this.hop('me',total);
+    if(s.me>=s.N){return this.finish(true)}await this.robot()}
+  else{this.tries++;SND.no();b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');adapt(false);await say("Let's count the dots!");
+    const pips=[...document.querySelectorAll('.die i.on')];for(let j=0;j<pips.length;j++){pips[j].classList.add('hl');SND.pop();await say(NUMW[j+1],{rate:1.1})}await sleep(300);pips.forEach(p=>p.classList.remove('hl'));busy=false}},
+ async hop(who,n){const s=this.st;for(let i=0;i<n&&s[who]<s.N;i++){s[who]++;this.place();SND.hop();if(who==='me')await say(NUMW[i+1],{rate:1.15});else await sleep(330)}},
+ async robot(){const s=this.st;$('turn').innerHTML=`<span style="width:44px;display:inline-flex">${ROBOT}</span>Robot's turn`;await sleep(700);SND.dice();
+  const d=[rint(1,s.two?3:4)];if(s.two)d.push(rint(1,4));d.forEach((v,i)=>{$('d'+i).outerHTML=dieHTML(v,'d'+i);$('d'+i).classList.add('roll')});await sleep(500);
+  const t=d.reduce((a,b)=>a+b,0);await say(`Robot rolled ${NUMW[t]}. Beep boop!`);await this.hop('rb',t);
+  if(s.rb>=s.N)return this.finish(false);this.myTurn();await say('Your turn! Roll!')},
+ finish(won){confetti();if(won){win(`You won the dice race!`)}else{SND.no();
+  $('winC').innerHTML=`<h2>Robot won!</h2>${monster('smile')}<p>So close! Let's race again!</p><div class="rb"><button class="bigb ok" id="again">Race again!</button><button class="bigb un" id="home2">Munchy</button></div>`;$('win').hidden=false;say('The robot won this time. So close! Race again?');$('again').onclick=()=>{$('win').hidden=true;openGame('dice')};$('home2').onclick=showHome}}
+};
+
+showHome();
+}
+</script>
+</body>
+</html>

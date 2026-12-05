@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Munchy's Maze</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='26' fill='%232ec4b6'/%3E%3Ccircle cx='24' cy='28' r='7' fill='%23fff'/%3E%3Ccircle cx='40' cy='28' r='7' fill='%23fff'/%3E%3Cellipse cx='32' cy='46' rx='10' ry='6' fill='%235a1f2e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* IDEA: Munchy (from Math Monsters) runs through hedge mazes eating cookies while buzzy bees chase him.
+   Math is IN the maze: number bubbles appear, eat the right answer to become Super Munchy and catch the bees. */
+:root{--ink:#2b2340;--teal:#2ec4b6;--tealD:#1b8f84}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff6dc;font-family:'Baloo 2',system-ui,sans-serif;color:var(--ink)}
+button{font-family:inherit;color:inherit;border:0;cursor:pointer;background:none;padding:0}
+[hidden]{display:none!important}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 18px}
+.home{width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.12);flex:none}
+.home:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+h1{margin:0;font-size:clamp(30px,5vw,50px);font-weight:800;color:var(--teal);line-height:1}
+.pill{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:4px 16px 4px 8px;font-size:26px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.12);flex:none}
+.pill svg{width:34px;height:34px}
+/* level picker */
+.levels{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;padding:8px 22px 40px;align-content:start;touch-action:pan-y}
+.lv{position:relative;border-radius:26px;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.12);overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:0 0 8px}
+.lv:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.lv .band{width:100%;height:84px;display:grid;place-items:center;position:relative}
+.lv .num{font-size:52px;font-weight:800;line-height:1;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.lv .info{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:800;margin-top:6px}
+.lv .info svg{width:24px;height:24px}
+.lv .st{display:flex;gap:2px;margin-top:2px}.lv .st svg{width:30px;height:30px}
+.lv.lock{background:#eceaf3}.lv.lock .band,.lv.lock .info,.lv.lock .st{opacity:.35}
+.lv .lk{position:absolute;left:50%;top:42px;width:60px;height:60px;margin:-30px 0 0 -30px}
+.lv.next{box-shadow:0 0 0 6px #ffcf1f,0 6px 0 rgba(0,0,0,.12);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.04)}}
+/* play */
+#play{display:grid;grid-template-columns:clamp(190px,22vw,250px) 1fr clamp(200px,22vw,250px);gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+.side{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.row{display:flex;align-items:center;gap:10px}
+.lvtag{white-space:nowrap;background:#fff;border-radius:999px;padding:4px 14px;font-size:22px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.hearts{display:flex;gap:0;flex:none}.hearts svg{width:26px;height:26px}
+.qcard{background:#fff;border-radius:24px;box-shadow:0 6px 0 rgba(0,0,0,.12);padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:150px;position:relative}
+.qcard .qt{font-size:15px;font-weight:800;color:#8a82a3;letter-spacing:.04em}
+.qpic{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;font-size:clamp(26px,2.8vw,36px);line-height:1.1;font-weight:800;text-align:center}
+.qpic .g{display:inline-flex;flex-wrap:wrap;justify-content:center;max-width:100%}
+.qpic .x{position:relative;opacity:.35}.qpic .x::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:4px;background:#e8392f;transform:rotate(-30deg);border-radius:2px}
+.qpic b{font-size:36px;color:#e8392f;margin:0 2px}
+.qpic .n{font-size:44px;color:var(--ink)}
+.qpic .big{font-size:34px}
+.qwait{font-size:22px;font-weight:800;color:#8a82a3;text-align:center}
+.spk{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;background:#ffcf1f;display:grid;place-items:center;box-shadow:0 3px 0 #c99a00}
+.spk svg{width:26px;height:26px}
+.qdots{display:flex;gap:6px}.qdots i{width:16px;height:16px;border-radius:50%;background:#e3e0ec}.qdots i.on{background:#2fbf4a}
+.prog{background:#fff;border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.12);padding:8px 12px;display:flex;align-items:center;gap:8px}
+.prog .bar{flex:1;height:14px;border-radius:7px;background:#e3e0ec;overflow:hidden}.prog .bar i{display:block;height:100%;width:0;background:#d9a05b;transition:width .2s}
+.prog svg{width:30px;height:30px;flex:none}
+.power{background:#ff5fb0;color:#fff;border-radius:18px;padding:6px 10px;font-weight:800;font-size:20px;text-align:center;box-shadow:0 4px 0 #b83a7d}
+.mazebox{min-width:0;min-height:0;display:grid;place-items:center;position:relative;touch-action:none}
+canvas{display:block;border-radius:18px;box-shadow:0 8px 0 rgba(0,0,0,.15);touch-action:none}
+.padbox{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8px;gap:10px}
+.pad{display:grid;grid-template-columns:repeat(3,clamp(64px,7.4vw,80px));grid-template-rows:repeat(3,clamp(64px,7.4vw,80px));gap:6px;touch-action:none}
+.pad button{border-radius:22px;background:var(--teal);box-shadow:0 6px 0 var(--tealD);display:grid;place-items:center;touch-action:none}
+.pad button svg{width:60%;height:60%}
+.pad button.on{transform:translateY(4px);box-shadow:0 2px 0 var(--tealD);background:#3fd9cb}
+.pad .mid{background:none;box-shadow:none;pointer-events:none}
+@media (orientation:portrait){
+  #play{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
+  .side{flex-direction:row;flex-wrap:wrap;align-items:stretch}
+  .side .row{width:100%}
+  .qcard{flex:1;min-height:120px}
+  .side .prog{width:100%;order:3}
+  .padbox{flex-direction:row;justify-content:center}
+}
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(43,35,64,.45);display:grid;place-items:center;z-index:10;padding:16px;overflow:auto;touch-action:pan-y}
+.card{background:#fff;border-radius:30px;padding:22px 28px;max-width:min(560px,94vw);width:100%;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.15)}
+.card h2{margin:0;font-size:46px;line-height:1.05;color:var(--teal)}
+.card .sub{font-size:22px;font-weight:800;margin:6px 0}
+.card .icons{display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0;flex-wrap:wrap;font-size:24px;font-weight:800}
+.card .icons svg{width:60px;height:60px}
+.card .bigstars{display:flex;justify-content:center;gap:8px;margin:8px 0}
+.card .bigstars svg{width:74px;height:74px}
+.goals{display:flex;justify-content:center;gap:10px;margin:8px 0;flex-wrap:wrap}
+.goal{background:#f6f3fb;border-radius:18px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:16px;min-width:96px}
+.goal svg{width:40px;height:40px}.goal.got{background:#e6f9e9}
+.btns{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.btn{border-radius:999px;background:#2fbf4a;color:#fff;font-size:34px;font-weight:800;padding:4px 36px;min-height:76px;box-shadow:0 7px 0 #1c8a33;display:flex;align-items:center;gap:10px}
+.btn svg{width:36px;height:36px}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:0 7px 0 rgba(0,0,0,.15);border:3px solid #e3e0ec;font-size:28px;padding:4px 24px}
+.btn:active{transform:translateY(5px);box-shadow:0 2px 0 #1c8a33}
+.conf{position:fixed;top:-20px;width:14px;height:18px;z-index:20;animation:fall 2.2s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+
+<section class="scr" id="home">
+  <div class="top">
+    <a class="home" href="/" aria-label="Home"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M6 20L20 7l14 13" stroke="#ff5a36" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 18v15h20V18" fill="#ffcf1f"/></svg></a>
+    <h1>Munchy's Maze</h1>
+    <div class="pill" style="margin-left:auto" aria-label="Stars"><span id="starIco"></span><span id="starN">0</span></div>
+  </div>
+  <div class="levels" id="levels"></div>
+</section>
+
+<section class="scr" id="play" hidden>
+  <div class="side">
+    <div class="row">
+      <button class="home" id="back" aria-label="Back to levels"><svg width="30" height="30" viewBox="0 0 40 40"><path d="M24 8L12 20l12 12" stroke="#2b2340" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="lvtag" id="lvtag">1</div>
+      <div class="hearts" id="hearts"></div>
+    </div>
+    <div class="qcard" id="qcard">
+      <button class="spk" id="spk" aria-label="Say it again"><svg viewBox="0 0 40 40"><path d="M6 15h7l10-7v24l-10-7H6z" fill="#2b2340"/><path d="M28 13q5 7 0 14" stroke="#2b2340" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></button>
+      <div class="qt">MATH</div>
+      <div id="qbody"></div>
+      <div class="qdots" id="qdots"></div>
+    </div>
+    <div class="prog"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#d9a05b"/><circle cx="14" cy="15" r="3" fill="#5a3418"/><circle cx="24" cy="13" r="2.5" fill="#5a3418"/><circle cx="25" cy="25" r="3" fill="#5a3418"/><circle cx="14" cy="26" r="2" fill="#5a3418"/></svg><div class="bar"><i id="cbar"></i></div></div>
+    <div class="power" id="powerTag" hidden>SUPER MUNCHY!</div>
+  </div>
+  <div class="mazebox" id="mazebox"><canvas id="cv"></canvas></div>
+  <div class="padbox">
+    <div class="pad" id="pad">
+      <span></span><button data-d="0" aria-label="Up"><svg viewBox="0 0 40 40"><path d="M20 6L34 24H6z" fill="#fff"/></svg></button><span></span>
+      <button data-d="3" aria-label="Left"><svg viewBox="0 0 40 40"><path d="M6 20L24 6v28z" fill="#fff"/></svg></button><span class="mid" id="padMid"></span><button data-d="1" aria-label="Right"><svg viewBox="0 0 40 40"><path d="M34 20L16 6v28z" fill="#fff"/></svg></button>
+      <span></span><button data-d="2" aria-label="Down"><svg viewBox="0 0 40 40"><path d="M20 34L34 16H6z" fill="#fff"/></svg></button><span></span>
+    </div>
+  </div>
+</section>
+
+<div class="ov" id="ov" hidden><div class="card" id="card"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const SAVE='maze';
+let S;try{S=JSON.parse(localStorage.getItem(SAVE))||{}}catch(e){S={}}
+S.stars=S.stars||{};S.bees=S.bees||0;
+const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
+
+/* ---------- sound + voice ---------- */
+let AC;const A=()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}};
+function tone(f,t0,d,type='sine',vol=.15,f2){const a=A();if(!a)return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(vol,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d+.05)}
+let voices=[];const pickV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};pickV();try{speechSynthesis.onvoiceschanged=pickV}catch(e){}
+function say(t,o={}){try{if(!o.queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.92;u.pitch=1.25;const v=voices.find(v=>/en[-_](US|GB)/i.test(v.lang)&&/female|samantha|karen|google us/i.test(v.name))||voices.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+let chompK=0;const sChomp=()=>{chompK^=1;tone(chompK?420:330,0,.07,'triangle',.07)};
+const sYes=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.18,'triangle',.14));
+const sNo=()=>{tone(300,0,.18,'sawtooth',.06,180)};
+const sBee=()=>{tone(880,0,.12,'square',.08,1600);tone(1300,.1,.15,'square',.06,2000)};
+const sOuch=()=>{tone(500,0,.5,'sawtooth',.1,90)};
+const sWin=()=>[523,659,784,659,784,1047].forEach((f,i)=>tone(f,i*.13,.25,'triangle',.15));
+
+/* ---------- helpers ---------- */
+let RNG=Math.random;const rnd=()=>RNG();
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const STAR=(on,w=30)=>`<svg viewBox="0 0 40 40" width="${w}" height="${w}"><polygon points="20,3 24.5,15 37,15 27,23 31,36 20,28 9,36 13,23 3,15 15.5,15" fill="${on?'#ffcf1f':'#e3e0ec'}" stroke="${on?'#e0a800':'#cfcbdb'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+const HEART=on=>`<svg viewBox="0 0 40 40"><path d="M20 35S4 25 4 14a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 11-16 21-16 21z" fill="${on?'#ff4a6b':'#e3e0ec'}"/></svg>`;
+const LOCK=`<svg class="lk" viewBox="0 0 40 40"><rect x="9" y="18" width="22" height="17" rx="4" fill="#6b5f86"/><path d="M14 18v-5a6 6 0 0 1 12 0v5" stroke="#6b5f86" stroke-width="4" fill="none"/></svg>`;
+const BEEICO=`<svg viewBox="0 0 40 40"><ellipse cx="14" cy="11" rx="7" ry="5" fill="#fff" stroke="#9fb3cc" stroke-width="1.5"/><ellipse cx="26" cy="11" rx="7" ry="5" fill="#fff" stroke="#9fb3cc" stroke-width="1.5"/><ellipse cx="20" cy="24" rx="14" ry="11" fill="#ffcf1f"/><path d="M15 14v20M24 14v20" stroke="#2b2340" stroke-width="4"/><circle cx="30" cy="22" r="2.5" fill="#2b2340"/></svg>`;
+function confetti(){const cs=['#ff6b5b','#ffcf1f','#2fbf4a','#5cc8ff','#ff5fb0','#2ec4b6'];for(let i=0;i<40;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'%';c.style.background=cs[i%cs.length];c.style.animationDelay=Math.random()*.5+'s';c.style.borderRadius=i%3?'3px':'50%';document.body.appendChild(c);setTimeout(()=>c.remove(),2900)}}
+
+/* ---------- levels ---------- */
+// W,H = maze size in cells (W odd for mirror symmetry); bees, bee speed (cells/s), smart = chance a bee heads straight for Munchy
+// q = kind of math, max = biggest number, n = questions per level, pt = Super Munchy seconds
+const LV=[
+ {W:5, H:5,bees:1,bs:1.45,sm:.25,q:'count',max:4, n:2,pt:8},
+ {W:5, H:5,bees:1,bs:1.6, sm:.35,q:'count',max:6, n:3,pt:8},
+ {W:7, H:5,bees:2,bs:1.6, sm:.35,q:'add1', max:5, n:3,pt:7.5},
+ {W:7, H:5,bees:2,bs:1.8, sm:.45,q:'add',  max:5, n:3,pt:7},
+ {W:7, H:7,bees:2,bs:1.9, sm:.5, q:'next', max:8, n:3,pt:7},
+ {W:7, H:7,bees:3,bs:1.95,sm:.5, q:'sub',  max:5, n:3,pt:6.5},
+ {W:9, H:7,bees:3,bs:2.1, sm:.55,q:'add',  max:8, n:4,pt:6.5},
+ {W:9, H:7,bees:3,bs:2.2, sm:.6, q:'big',  max:10,n:4,pt:6},
+ {W:9, H:7,bees:3,bs:2.3, sm:.65,q:'mix',  max:7, n:4,pt:6},
+ {W:9, H:9,bees:4,bs:2.35,sm:.65,q:'add',  max:10,n:4,pt:5.5},
+ {W:11,H:9,bees:4,bs:2.5, sm:.7, q:'mix',  max:10,n:5,pt:5.5},
+ {W:11,H:9,bees:4,bs:2.7, sm:.8, q:'mix',  max:12,n:5,pt:5},
+];
+const THEMES=[
+ {bg:'#a8dc8a',path:'#eef9df',wall:'#3d9a2c',hi:'#6fcf55',emoji:'🍓',word:'strawberries',one:'strawberry'},
+ {bg:'#ffd89a',path:'#fff6e0',wall:'#2f86e0',hi:'#6cc4ff',emoji:'🐚',word:'shells',one:'shell'},
+ {bg:'#ffc2e0',path:'#fff0f7',wall:'#d6408c',hi:'#ff8ac4',emoji:'🍬',word:'candies',one:'candy'},
+ {bg:'#262a66',path:'#3a4196',wall:'#8fa2ff',hi:'#c9d4ff',emoji:'⭐',word:'stars',one:'star'},
+];
+const QICO={count:'1 2 3',add1:'+1',add:'+',next:'1 2 ?',sub:'−',big:'⬆',mix:'+ −'};
+const starsOf=i=>S.stars[i]||[0,0,0];
+const starTotal=()=>Object.values(S.stars).reduce((s,a)=>s+a.filter(Boolean).length,0);
+const isOpen=i=>i===0||!!(S.stars[i-1]&&S.stars[i-1][0]);
+
+/* ---------- level picker ---------- */
+function renderHome(){
+  $('starIco').innerHTML=STAR(1,34);$('starN').textContent=starTotal();
+  let nextI=LV.findIndex((_,i)=>isOpen(i)&&!starsOf(i)[0]);
+  $('levels').innerHTML=LV.map((L,i)=>{const T=THEMES[Math.floor(i/3)],open=isOpen(i),st=starsOf(i);
+    return `<button class="lv ${open?'':'lock'} ${i===nextI?'next':''}" data-i="${i}" aria-label="Level ${i+1}${open?'':', locked'}">
+      <span class="band" style="background:${T.wall}"><span class="num">${i+1}</span></span>
+      <span class="info">${BEEICO.repeat(L.bees)}<span style="margin-left:4px">${QICO[L.q]}</span></span>
+      <span class="st">${st.map(s=>STAR(s)).join('')}</span>${open?'':LOCK}</button>`}).join('');
+}
+$('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;A();const i=+b.dataset.i;
+  if(!isOpen(i)){say(`Finish level ${i} first, to open level ${i+1}!`);tone(200,0,.15,'square',.06);return}
+  startLevel(i)});
+
+/* ---------- maze ---------- */
+const DX=[0,1,0,-1],DY=[-1,0,1,0],BIT=[1,2,4,8],MIR=[0,3,2,1];
+let W,H,maze,hive,startC,cookies,cookieN,distM,distH;
+function genMaze(w,h,seed){
+  RNG=mulberry(seed);
+  const m=[...Array(h)].map(()=>Array(w).fill(0)),hw=(w+1)/2,mid=hw-1;
+  const link=(x,y,d)=>{const nx=x+DX[d],ny=y+DY[d];m[y][x]|=BIT[d];m[ny][nx]|=BIT[(d+2)%4];
+    const mx=w-1-x,md=MIR[d],mnx=mx+DX[md],mny=y+DY[md];m[y][mx]|=BIT[md];m[mny][mnx]|=BIT[(md+2)%4]};
+  const vis=[...Array(h)].map(()=>Array(hw).fill(false));
+  const stack=[[mid,h-1]];vis[h-1][mid]=true;
+  while(stack.length){const [x,y]=stack[stack.length-1];
+    const ds=shuffle([0,1,2,3]).filter(d=>{const nx=x+DX[d],ny=y+DY[d];return nx>=0&&nx<hw&&ny>=0&&ny<h&&!vis[ny][nx]});
+    if(!ds.length){stack.pop();continue}
+    const d=ds[0];link(x,y,d);vis[y+DY[d]][x+DX[d]]=true;stack.push([x+DX[d],y+DY[d]])}
+  // braid: no dead ends, so Munchy can always run away around a loop
+  const ones=v=>[1,2,4,8].filter(b=>v&b).length;
+  for(let y=0;y<h;y++)for(let x=0;x<hw;x++){if(ones(m[y][x])>1)continue;
+    const ds=shuffle([0,1,2,3]).filter(d=>!(m[y][x]&BIT[d])&&x+DX[d]>=0&&x+DX[d]<w&&y+DY[d]>=0&&y+DY[d]<h);
+    ds.sort((a,b)=>ones(m[y+DY[a]][x+DX[a]])-ones(m[y+DY[b]][x+DX[b]]));
+    if(ds.length)link(x,y,ds[0])}
+  RNG=Math.random;return m;
+}
+const open=(x,y,d)=>!!(maze[y][x]&BIT[d]);
+function bfs(sx,sy){const d=new Int16Array(W*H).fill(999),q=[sx+sy*W];d[q[0]]=0;
+  for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=(c-x)/W;for(let k=0;k<4;k++)if(maze[y][x]&BIT[k]){const n=(x+DX[k])+(y+DY[k])*W;if(d[n]===999){d[n]=d[c]+1;q.push(n)}}}return d}
+
+/* ---------- game state ---------- */
+let G=null,M,bees=[],T,pops=[],running=false;
+function startLevel(i){
+  const L=LV[i];T=THEMES[Math.floor(i/3)];W=L.W;H=L.H;
+  maze=genMaze(W,H,500+i*71);
+  hive={x:(W-1)/2,y:Math.floor(H/2)};startC={x:(W-1)/2,y:H-1};
+  cookies=new Uint8Array(W*H).fill(1);cookies[hive.x+hive.y*W]=0;cookies[startC.x+startC.y*W]=0;
+  cookieN=W*H-2;distH=bfs(hive.x,hive.y);
+  G={i,L,lives:3,lost:false,wrong:false,qDone:0,q:null,bubbles:[],power:0,nextQ:2.5,t:0,freeze:0,caught:0,saidMath:false,done:false};
+  pops=[];resetPos(true);$('powerTag').hidden=true;
+  $('home').hidden=true;$('play').hidden=false;$('lvtag').textContent='Level '+(i+1);
+  $('padMid').innerHTML=munchySvg();
+  updHud();setCard();requestAnimationFrame(()=>{layout();readyCard()});
+}
+function resetPos(first){
+  M={x:startC.x,y:startC.y,nx:startC.x,ny:startC.y,t:0,dir:-1,want:-1,mouth:0,face:2};
+  bees=[];for(let k=0;k<G.L.bees;k++)bees.push({k,x:hive.x,y:hive.y,nx:hive.x,ny:hive.y,t:0,dir:-1,state:'wait',wait:(first?3:2)+k*3.2,sm:G.L.sm*(k%2?.75:1),sp:G.L.bs*(1-k*.03)});
+  distM=bfs(M.x,M.y);setPad(-1);
+}
+function readyCard(){
+  const L=G.L,i=G.i;
+  showCard(`<h2>Level ${i+1}</h2>
+    <div class="icons"><span>${munchySvg(60)}</span><span style="font-size:40px">🍪</span><span style="display:flex">${BEEICO.repeat(L.bees)}</span><span style="font-size:34px">${QICO[L.q]}</span></div>
+    <div class="goals">${goalTiles(starsOf(i))}</div>
+    <div class="btns"><button class="btn" id="goBtn"><svg viewBox="0 0 40 40"><path d="M12 6 L34 20 L12 34Z" fill="#fff"/></svg>GO!</button></div>`);
+  const bw=L.bees===1?'1 bee':L.bees+' bees';
+  say(`Level ${i+1}! Eat all the cookies, and eat the right number to answer the math. Watch out for ${bw}!`);
+  $('goBtn').onclick=()=>{A();hideCard();running=true;last=performance.now();tone(660,0,.1,'triangle',.1);tone(990,.1,.15,'triangle',.1)};
+}
+function goalTiles(got){
+  return [['🏁','Finish'],['🔢','Math right'],['❤️','No ouch']].map(([ic,t],k)=>`<div class="goal ${got[k]?'got':''}"><span style="font-size:30px;line-height:1.1">${ic}</span>${STAR(got[k],32)}</div>`).join('');
+}
+function showCard(h){$('card').innerHTML=h;$('ov').hidden=false}
+function hideCard(){$('ov').hidden=true}
+function updHud(){
+  $('hearts').innerHTML=[0,1,2].map(k=>HEART(k<G.lives)).join('');
+  $('qdots').innerHTML=Array.from({length:G.L.n},(_,k)=>`<i class="${k<G.qDone?'on':''}"></i>`).join('');
+  let left=0;for(const c of cookies)left+=c;
+  $('cbar').style.width=(100*(1-left/cookieN))+'%';
+}
+
+/* ---------- math ---------- */
+const em=(n,cls='')=>`<span class="g">${Array.from({length:n},()=>`<span class="${cls}">${T.emoji}</span>`).join('')}</span>`;
+const pl=n=>n===1?T.one:T.word;
+function makeQ(){
+  const L=G.L,m=L.max;let type=L.q;if(type==='mix')type=pick(['add','add','sub','next','big']);
+  let ans,html,sp,opts;
+  if(type==='count'){ans=ri(1,m);html=em(ans)+'<b>?</b>';sp=`How many ${T.word}? Find that number and eat it!`}
+  else if(type==='add1'){const a=ri(1,m-1);ans=a+1;html=em(a)+'<b>+</b>'+em(1)+'<b>=?</b>';sp=`${a} ${pl(a)}, and 1 more. How many now?`}
+  else if(type==='add'){const a=ri(1,m-1),b=ri(1,m-a);ans=a+b;
+    html=ans<=8?em(a)+'<b>+</b>'+em(b)+'<b>=?</b>':`<span class="n">${a}</span><b>+</b><span class="n">${b}</span><b>=?</b>`;sp=`${a} plus ${b}. How many altogether?`}
+  else if(type==='sub'){const a=ri(2,m),b=ri(1,a-1);ans=a-b;
+    html=a<=8?`<span class="g">${Array.from({length:a},(_,k)=>`<span class="${k>=a-b?'x':''}">${T.emoji}</span>`).join('')}</span><b>=?</b>`:`<span class="n">${a}</span><b>−</b><span class="n">${b}</span><b>=?</b>`;
+    sp=`${a} ${pl(a)}. ${b} ${b===1?'goes':'go'} away. How many are left?`}
+  else if(type==='next'){const s=ri(1,m-3);ans=s+3;html=`<span class="n">${s}</span>,<span class="n">${s+1}</span>,<span class="n">${s+2}</span>,<b>?</b>`;sp=`${s}, ${s+1}, ${s+2}... What number comes next?`}
+  else{const set=new Set();while(set.size<3)set.add(ri(1,m));opts=[...set];ans=Math.max(...opts);
+    html=`<span class="big">🐭 🐘</span><span class="n">⬆</span>`;sp=`Eat the biggest number! Which one is the most?`}
+  if(!opts){const set=new Set([ans]);let tries=0;while(set.size<3&&tries++<50){const v=ans+pick([-3,-2,-1,1,2,3]);if(v>=(type==='sub'?0:1)&&v<=Math.max(m,ans)+2)set.add(v)}
+    let v=ans+4;while(set.size<3)set.add(v++);opts=[...set]}
+  return {type,ans,html,say:sp,opts:shuffle(opts)};
+}
+function setCard(){
+  const q=G&&G.q;
+  $('qbody').innerHTML=q?`<div class="qpic">${q.html}</div>`:`<div class="qwait">${G&&G.power>0?'Catch the bees!':(G&&G.qDone>=G.L.n?'Math done! 🎉':'Math is coming…')}</div>`;
+  $('spk').hidden=!q;
+}
+function newQuestion(){
+  const q=makeQ();G.q=q;
+  // put number bubbles far from Munchy and the bees, spread apart
+  const free=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(x===hive.x&&y===hive.y)continue;if(distM[x+y*W]<3)continue;
+    if(bees.some(b=>b.state!=='wait'&&Math.abs(b.x-x)+Math.abs(b.y-y)<2))continue;free.push({x,y})}
+  shuffle(free);const spots=[];
+  for(const minD of [4,3,2,1,0]){for(const c of free){if(spots.length>=q.opts.length)break;if(spots.every(s=>Math.abs(s.x-c.x)+Math.abs(s.y-c.y)>=minD)&&!spots.includes(c))spots.push(c)}if(spots.length>=q.opts.length)break}
+  G.bubbles=q.opts.map((n,k)=>({x:spots[k].x,y:spots[k].y,n,ok:n===q.ans,col:['#ff6b5b','#2f9bff','#ff9f1a'][k],ph:k*2}));
+  setCard();say(q.say);tone(784,0,.1,'triangle',.1);tone(988,.1,.14,'triangle',.1);
+}
+function eatBubble(b){
+  if(b.ok){
+    G.qDone++;G.q=null;G.bubbles=[];G.power=G.L.pt;sYes();
+    bees.forEach(e=>{if(e.state==='normal'){e.state='scared';if(e.dir>=0){[e.x,e.nx]=[e.nx,e.x];[e.y,e.ny]=[e.ny,e.y];e.t=1-e.t;e.dir=(e.dir+2)%4}}});
+    pops.push({x:b.x,y:b.y,txt:'✓ '+b.n,t:0,col:'#2fbf4a'});
+    say(`Yes! ${b.n}! ${pick(['Super Munchy!','Great counting!','You got it!'])} Catch the bees!`);
+    G.nextQ=G.L.pt+2.5;$('powerTag').hidden=false;
+  }else{
+    G.wrong=true;G.bubbles=G.bubbles.filter(x=>x!==b);sNo();
+    pops.push({x:b.x,y:b.y,txt:b.n,t:0,col:'#e8392f'});
+    say(`That's ${b.n}. Not quite! Try another number.`);
+  }
+  updHud();setCard();checkWin();
+}
+
+/* ---------- movement ---------- */
+const posOf=e=>e.dir<0?{x:e.x,y:e.y}:{x:e.x+(e.nx-e.x)*e.t,y:e.y+(e.ny-e.y)*e.t};
+function move(e,dt,sp,choose,arrive){
+  if(e.dir<0){const d=choose(e);if(d<0||!open(e.x,e.y,d))return;e.dir=d;e.nx=e.x+DX[d];e.ny=e.y+DY[d];e.t=0}
+  e.t+=sp*dt;
+  while(e.t>=1){e.x=e.nx;e.y=e.ny;e.t-=1;if(arrive&&arrive(e)){e.dir=-1;e.t=0;return}
+    const d=choose(e);if(d<0||!open(e.x,e.y,d)){e.dir=-1;e.t=0;return}
+    e.dir=d;e.nx=e.x+DX[d];e.ny=e.y+DY[d]}
+}
+const chooseM=e=>{if(e.want>=0&&open(e.x,e.y,e.want))return e.want;if(e.dir>=0&&open(e.x,e.y,e.dir))return e.dir;return -1};
+function arriveM(e){
+  const c=e.x+e.y*W;distM=bfs(e.x,e.y);
+  if(cookies[c]){cookies[c]=0;sChomp();updHud();checkWin()}
+  const b=G.bubbles.find(b=>b.x===e.x&&b.y===e.y);if(b)eatBubble(b);
+  return false;
+}
+function chooseB(b){
+  const back=b.dir>=0?(b.dir+2)%4:-1;let opts=[0,1,2,3].filter(d=>open(b.x,b.y,d)&&d!==back);
+  if(!opts.length)return back;
+  const at=(map,d)=>map[(b.x+DX[d])+(b.y+DY[d])*W];
+  if(b.state==='home'){if(back>=0&&open(b.x,b.y,back))opts.push(back);return opts.reduce((a,d)=>at(distH,d)<at(distH,a)?d:a)}
+  if(b.state==='scared')return rnd()<.75?opts.reduce((a,d)=>at(distM,d)>at(distM,a)?d:a):pick(opts);
+  return rnd()<b.sm?opts.reduce((a,d)=>at(distM,d)<at(distM,a)?d:a):pick(opts);
+}
+const arriveB=b=>{if(b.state==='home'&&b.x===hive.x&&b.y===hive.y){b.state='wait';b.wait=1.5;return true}return false};
+
+/* ---------- loop ---------- */
+let last=0;
+function update(dt){
+  G.t+=dt;
+  pops.forEach(p=>p.t+=dt);pops=pops.filter(p=>p.t<1.2);
+  if(G.freeze>0){G.freeze-=dt;if(G.freeze<=0)afterOuch();return}
+  if(M.dir>=0)M.mouth+=dt*14;
+  move(M,dt,3.1,chooseM,arriveM);
+  if(M.dir>=0)M.face=M.dir;
+  if(G.power>0){G.power-=dt;if(G.power<=0){G.power=0;bees.forEach(b=>{if(b.state==='scared')b.state='normal'});$('powerTag').hidden=true;setCard()}}
+  for(const b of bees){
+    if(b.state==='wait'){b.wait-=dt;if(b.wait<=0){b.state='normal';b.dir=-1;b.t=0;b.x=b.nx=hive.x;b.y=b.ny=hive.y}continue}
+    const sp=b.state==='home'?5:b.state==='scared'?b.sp*.55:b.sp;
+    move(b,dt,sp,chooseB,arriveB);
+  }
+  if(!G.q&&G.qDone<G.L.n&&!G.done){G.nextQ-=dt;if(G.nextQ<=0)newQuestion()}
+  // bumps
+  const mp=posOf(M);
+  for(const b of bees){if(b.state==='wait'||b.state==='home')continue;const bp=posOf(b);
+    if(Math.hypot(bp.x-mp.x,bp.y-mp.y)<.62){
+      if(b.state==='scared'){b.state='home';G.caught++;S.bees++;save();sBee();pops.push({x:bp.x,y:bp.y,txt:'🐝 +1',t:0,col:'#ff5fb0'});
+        if(G.caught%2===1)say(pick(['Got one!','Buzz off, bee!','Yummy... just kidding!']))}
+      else{ouch();return}}}
+}
+function ouch(){
+  G.lives--;G.lost=true;G.freeze=1.7;G.power=0;$('powerTag').hidden=true;sOuch();updHud();
+  say(G.lives>0?pick(['Ouch! A bee got you!','Oops! Bzzz!']):'Oh no! The bees got you!');
+}
+function afterOuch(){
+  if(G.lives<=0){running=false;
+    showCard(`<h2 style="color:#e8392f">Oh no!</h2><div class="sub">The bees got Munchy.</div><div class="icons">${BEEICO.repeat(G.L.bees)}</div>
+      <div class="btns"><button class="btn" id="again"><svg viewBox="0 0 40 40"><path d="M30 12a12 12 0 1 0 3 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M34 4v11H23z" fill="#fff"/></svg>Again</button><button class="btn alt" id="toLv">Levels</button></div>`);
+    say("Let's try again! You can do it!",{queue:true});
+    $('again').onclick=()=>startLevel(G.i);$('toLv').onclick=toLevels;return}
+  resetPos(false);setCard();
+}
+function checkWin(){
+  if(G.done)return;let left=0;for(const c of cookies)left+=c;
+  if(left===0&&G.qDone<G.L.n){if(!G.saidMath){G.saidMath=true;if(!G.q){G.nextQ=Math.min(G.nextQ,.8)}say('All the cookies are gone! Now finish the math!',{queue:true})}return}
+  if(left===0&&G.qDone>=G.L.n)win();
+}
+function win(){
+  G.done=true;running=false;sWin();confetti();
+  const i=G.i,got=[1,G.wrong?0:1,G.lost?0:1],old=starsOf(i),wasOpen=isOpen(i+1);
+  S.stars[i]=old.map((v,k)=>v||got[k]?1:0);save();
+  const opened=i+1<LV.length&&!wasOpen&&isOpen(i+1);
+  const n=got.filter(Boolean).length;
+  showCard(`<h2>Yum yum! 🍪</h2><div class="sub">Level ${i+1} done!</div>
+    <div class="bigstars">${got.map(g=>STAR(g,74)).join('')}</div>
+    <div class="goals">${goalTiles(got)}</div>
+    ${G.caught?`<div class="sub">${BEEICO.replace('<svg','<svg width="34" height="34" style="vertical-align:middle"')} × ${G.caught} caught</div>`:''}
+    ${opened?`<div class="sub" style="color:#2fbf4a">New level open: ${i+2}!</div>`:''}
+    <div class="btns">${i+1<LV.length?`<button class="btn" id="nextB"><svg viewBox="0 0 40 40"><path d="M12 6 L34 20 L12 34Z" fill="#fff"/></svg>Next</button>`:''}
+      <button class="btn alt" id="again">Again</button><button class="btn alt" id="toLv">Levels</button></div>`);
+  let msg=`Hooray! You got ${n} ${n===1?'star':'stars'}!`;
+  if(G.wrong)msg+=' Next time, try to get every number right the first time.';
+  if(G.lost)msg+=' And try not to bump into the bees!';
+  if(opened)msg+=` Level ${i+2} is open!`;
+  if(i===LV.length-1)msg+=' You finished the whole maze! Super Munchy champion!';
+  say(msg);
+  if($('nextB'))$('nextB').onclick=()=>startLevel(i+1);
+  $('again').onclick=()=>startLevel(i);$('toLv').onclick=toLevels;
+}
+function toLevels(){running=false;speechSynthesis.cancel();hideCard();$('play').hidden=true;$('home').hidden=false;renderHome()}
+$('back').onclick=toLevels;
+$('spk').onclick=()=>{if(G&&G.q)say(G.q.say)};
+
+/* ---------- drawing ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');let cs=40,dpr=1,stat=null;
+function layout(){
+  if(!G||$('play').hidden)return;const r=$('mazebox').getBoundingClientRect();
+  cs=Math.max(18,Math.floor(Math.min((r.width-8)/W,(r.height-12)/H)));dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=W*cs*dpr;cv.height=H*cs*dpr;cv.style.width=W*cs+'px';cv.style.height=H*cs+'px';drawStatic();
+}
+function drawStatic(){
+  stat=document.createElement('canvas');stat.width=cv.width;stat.height=cv.height;const c=stat.getContext('2d');c.scale(dpr,dpr);
+  c.fillStyle=T.path;c.fillRect(0,0,W*cs,H*cs);
+  const lines=(col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=maze[y][x],X=x*cs,Y=y*cs;
+      if(y===0&&!(v&1)){c.moveTo(X,Y);c.lineTo(X+cs,Y)}if(x===0&&!(v&8)){c.moveTo(X,Y);c.lineTo(X,Y+cs)}
+      if(!(v&2)){c.moveTo(X+cs,Y);c.lineTo(X+cs,Y+cs)}if(!(v&4)){c.moveTo(X,Y+cs);c.lineTo(X+cs,Y+cs)}}
+    c.stroke()};
+  lines(T.wall,cs*.24);lines(T.hi,cs*.09);
+  // hive
+  const hx=(hive.x+.5)*cs,hy=(hive.y+.5)*cs,r=cs*.36;
+  c.fillStyle='#f2b233';c.beginPath();c.ellipse(hx,hy+r*.1,r,r*.95,0,0,7);c.fill();
+  c.strokeStyle='#c98a14';c.lineWidth=cs*.05;for(let k=-1;k<=1;k++){c.beginPath();c.ellipse(hx,hy+k*r*.45,r*.95*Math.sqrt(1-(k*.45)**2),r*.12,0,0,Math.PI);c.stroke()}
+  c.fillStyle='#5a3418';c.beginPath();c.ellipse(hx,hy+r*.55,r*.28,r*.22,0,0,7);c.fill();
+}
+function drawCookie(x,y){const X=(x+.5)*cs,Y=(y+.5)*cs,r=cs*.12;ctx.fillStyle='#d9a05b';ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();
+  ctx.fillStyle='#5a3418';[[-.35,-.3],[.35,-.1],[-.05,.4]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(X+a*r,Y+b*r,r*.2,0,7);ctx.fill()})}
+function drawMunchy(p,t){
+  const X=(p.x+.5)*cs,Y=(p.y+.5)*cs,r=cs*.4,d=M.face,ox=DX[d]*r*.18,oy=DY[d]*r*.12;
+  ctx.save();ctx.translate(X,Y);
+  const sup=G.power>0;
+  if(sup){ctx.fillStyle=`hsla(${(t*400)%360},90%,60%,.45)`;ctx.beginPath();ctx.arc(0,0,r*1.35,0,7);ctx.fill()}
+  ctx.fillStyle='#ffcf1f';ctx.beginPath();ctx.moveTo(-r*.6,-r*.55);ctx.lineTo(-r*.75,-r*1.15);ctx.lineTo(-r*.25,-r*.8);ctx.fill();
+  ctx.beginPath();ctx.moveTo(r*.6,-r*.55);ctx.lineTo(r*.75,-r*1.15);ctx.lineTo(r*.25,-r*.8);ctx.fill();
+  ctx.fillStyle=sup?`hsl(${(t*300)%360},70%,55%)`:'#2ec4b6';ctx.beginPath();ctx.ellipse(0,r*.05,r,r*.95,0,0,7);ctx.fill();
+  const open=M.dir>=0?(Math.sin(M.mouth)+1)/2:.35;
+  ctx.fillStyle='#5a1f2e';ctx.beginPath();ctx.ellipse(ox*.6,r*.42+oy*.5,r*.45,r*(.08+.3*open),0,0,7);ctx.fill();
+  if(open>.4){ctx.fillStyle='#ff7a8a';ctx.beginPath();ctx.ellipse(ox*.6,r*.5+oy*.5+r*.18*open,r*.25,r*.1,0,0,7);ctx.fill()}
+  for(const s of [-1,1]){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s*r*.38+ox*.4,-r*.2+oy*.4,r*.27,0,7);ctx.fill();
+    ctx.fillStyle='#2b2340';ctx.beginPath();ctx.arc(s*r*.38+ox,-r*.2+oy,r*.13,0,7);ctx.fill()}
+  ctx.restore();
+}
+function drawBee(b,t){
+  let p;if(b.state==='wait'){const o=(b.k-(G.L.bees-1)/2)*.22;p={x:hive.x+o,y:hive.y-.05+Math.sin(t*4+b.k)*.08}}else p=posOf(b);
+  const X=(p.x+.5)*cs,Y=(p.y+.5)*cs,r=cs*(b.state==='wait'?.2:.32);
+  const sc=b.state==='scared',home=b.state==='home',flash=sc&&G.power<1.6&&Math.floor(t*6)%2;
+  ctx.save();ctx.translate(X,Y);const dir=b.dir>=0?b.dir:2,fx=DX[dir]>=0?1:-1;ctx.scale(fx,1);
+  ctx.globalAlpha=home?.45:1;
+  const flap=Math.sin(t*40+b.k)*.25+.85;
+  ctx.fillStyle='rgba(255,255,255,.9)';ctx.strokeStyle='#9fb3cc';ctx.lineWidth=cs*.02;
+  for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(s*r*.35,-r*.75,r*.45,r*.32*flap,s*.5,0,7);ctx.fill();ctx.stroke()}
+  if(!home){
+    ctx.fillStyle=flash?'#fff':sc?'#8fd0ff':'#ffcf1f';ctx.beginPath();ctx.ellipse(0,0,r*1.1,r*.85,0,0,7);ctx.fill();
+    ctx.save();ctx.clip();ctx.fillStyle=sc?'#4a6aa8':'#2b2340';ctx.fillRect(-r*.45,-r,r*.3,r*2);ctx.fillRect(r*.05,-r,r*.3,r*2);ctx.restore();
+    ctx.fillStyle='#2b2340';ctx.beginPath();ctx.moveTo(-r*1.05,-r*.12);ctx.lineTo(-r*1.45,0);ctx.lineTo(-r*1.05,r*.12);ctx.fill();
+  }
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r*.68,-r*.15,r*.3,0,7);ctx.fill();
+  ctx.fillStyle='#2b2340';ctx.beginPath();ctx.arc(r*.76,-r*.12,r*.15,0,7);ctx.fill();
+  ctx.strokeStyle='#2b2340';ctx.lineWidth=cs*.035;ctx.lineCap='round';ctx.beginPath();
+  if(sc||home){ctx.moveTo(r*.45,r*.4);ctx.quadraticCurveTo(r*.6,r*.25,r*.75,r*.4);ctx.quadraticCurveTo(r*.85,r*.55,r*.95,r*.4)}
+  else{ctx.moveTo(r*.42,-r*.52);ctx.lineTo(r*.95,-r*.36)}
+  ctx.stroke();
+  if(sc&&!flash){ctx.scale(fx,1);ctx.fillStyle='#4a6aa8';ctx.font=`800 ${cs*.22}px 'Baloo 2',sans-serif`;ctx.fillText('z',r*.8*fx,-r*1.1-Math.sin(t*3)*3)}
+  ctx.restore();
+}
+function drawBubble(b,t){
+  const X=(b.x+.5)*cs,Y=(b.y+.5)*cs+Math.sin(t*3+b.ph)*cs*.05,r=cs*.42;
+  ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.ellipse(X,(b.y+.92)*cs,r*.7,r*.15,0,0,7);ctx.fill();
+  ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=cs*.06;ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(X-r*.4,Y-r*.45,r*.22,r*.12,-.6,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font=`800 ${cs*(String(b.n).length>1?.46:.56)}px 'Baloo 2',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=cs*.06;ctx.strokeStyle='rgba(43,35,64,.5)';ctx.strokeText(b.n,X,Y+cs*.04);ctx.fillText(b.n,X,Y+cs*.04);
+}
+function draw(t){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W*cs,H*cs);if(stat)ctx.drawImage(stat,0,0,W*cs,H*cs);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(cookies[x+y*W])drawCookie(x,y);
+  G.bubbles.forEach(b=>drawBubble(b,t));
+  bees.filter(b=>b.state==='wait').forEach(b=>drawBee(b,t));
+  const mp=posOf(M);
+  if(!(G.freeze>0&&Math.floor(t*8)%2))drawMunchy(mp,t);
+  bees.filter(b=>b.state!=='wait').forEach(b=>drawBee(b,t));
+  for(const p of pops){ctx.globalAlpha=Math.max(0,1-p.t/1.2);ctx.fillStyle=p.col;ctx.font=`800 ${cs*.5}px 'Baloo 2',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(p.txt,(p.x+.5)*cs,(p.y+.2)*cs-p.t*cs*.6);ctx.globalAlpha=1}
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  if(!G||$('play').hidden)return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(running)update(dt);
+  draw(now/1000);
+}
+requestAnimationFrame(frame);
+function munchySvg(w=64){return `<svg viewBox="0 -14 200 216" width="${w}" height="${w}" aria-hidden="true"><path d="M52 58 L44 26 L70 46Z M148 58 L156 26 L130 46Z" fill="#ffcf1f"/><path d="M30 120 Q30 44 100 44 Q170 44 170 120 Q170 190 100 190 Q30 190 30 120Z" fill="#2ec4b6"/><circle cx="72" cy="92" r="20" fill="#fff"/><circle cx="128" cy="92" r="20" fill="#fff"/><circle cx="76" cy="95" r="9" fill="#2b2340"/><circle cx="132" cy="95" r="9" fill="#2b2340"/><ellipse cx="100" cy="146" rx="36" ry="27" fill="#5a1f2e"/><ellipse cx="100" cy="160" rx="20" ry="9" fill="#ff7a8a"/></svg>`}
+
+/* ---------- input ---------- */
+function setPad(d){document.querySelectorAll('#pad button').forEach(b=>b.classList.toggle('on',+b.dataset.d===d))}
+function want(d){if(!G||!running)return;M.want=d;setPad(d);
+  if(M.dir>=0&&d===(M.dir+2)%4){[M.x,M.nx]=[M.nx,M.x];[M.y,M.ny]=[M.ny,M.y];M.t=1-M.t;M.dir=d}}
+$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();A();want(+b.dataset.d)});
+const KEYS={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3};
+addEventListener('keydown',e=>{if(e.code in KEYS){e.preventDefault();want(KEYS[e.code])}});
+let sw=null;
+$('mazebox').addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY}});
+$('mazebox').addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)<22)return;
+  want(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));sw={x:e.clientX,y:e.clientY}});
+addEventListener('pointerup',()=>sw=null);
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.levels,.ov'))e.preventDefault()},{passive:false});
+addEventListener('resize',()=>layout());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&G&&!G.done){running=false;speechSynthesis.cancel();
+  showCard(`<h2>Paused</h2><div class="btns"><button class="btn" id="resume"><svg viewBox="0 0 40 40"><path d="M12 6 L34 20 L12 34Z" fill="#fff"/></svg>Play</button></div>`);
+  $('resume').onclick=()=>{hideCard();running=true;last=performance.now()}}});
+
+renderHome();
+document.fonts&&document.fonts.ready.then(()=>{if(stat)drawStatic()});
+</script>
+</body>
+</html>
