@@ -380,7 +380,7 @@ const SND={
  click2:()=>{for(let i=0;i<4;i++)tone(2000,i*.08,.03,'square',.06)},
  beep:()=>tone(880,0,.15,'square',.08)
 };
-const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.92;u.pitch=1.3;speechSynthesis.speak(u)}catch(e){}};
+const say=t=>{if(localStorage.getItem('portalVoice')!=='on')return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.92;u.pitch=1.3;speechSynthesis.speak(u)}catch(e){}};
 function confetti(){const cs=['#e8392f','#ffcf1f','#2fb84a','#2f7bff','#ff5fb0','#8b4dff'];for(let i=0;i<34;i++){const c=document.createElement('div');c.className='conf';c.style.left=rnd()*100+'%';c.style.background=cs[i%cs.length];c.style.animationDelay=rnd()*.4+'s';c.style.borderRadius=i%3?'3px':'50%';document.body.appendChild(c);setTimeout(()=>c.remove(),2300)}}
 
 // ---------- missions ----------

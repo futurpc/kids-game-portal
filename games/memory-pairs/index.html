@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memory Pairs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* IDEA: flip two cards; same picture = they stay up. Find every pair. No timer, no losing.
+   PICTURE: big friendly cards on a soft background, a star-pattern back, stars for doing it in few tries */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Baloo 2',system-ui,sans-serif;color:#2b2340;
+  background:linear-gradient(160deg,#ffe9f3,#e6f0ff 55%,#e9fff1);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font-family:inherit;color:inherit;border:0;cursor:pointer}
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px;height:72px}
+.round{width:54px;height:54px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #d6cce6;display:grid;place-items:center;flex:none}
+.round svg{width:30px;height:30px}
+.round:active{transform:translateY(3px);box-shadow:0 1px 0 #d6cce6}
+.tag{white-space:nowrap;background:#fff;border-radius:18px;padding:6px 16px;font-weight:800;font-size:22px;box-shadow:0 4px 0 #d6cce6}
+.grow{flex:1}
+#pairsTag{display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:46vw;padding:8px 12px}
+.pd{width:14px;height:14px;border-radius:50%;background:#e6e0ef;display:block}
+.pd.on{background:#2fbf4a;box-shadow:0 0 0 2px #bdf0c9}
+.novoice .spk{display:none}
+#play[hidden],#home[hidden]{display:none}
+#board{display:grid;justify-content:center;align-content:center;gap:var(--gap,10px);height:calc(100% - 72px);padding:6px 12px 14px}
+#play{height:100%}
+#home{height:100%;display:flex;flex-direction:column}
+.title{display:flex;align-items:center;gap:6px;font-size:30px}
+.title b{margin-left:6px;color:#ff5fa0}
+.mini{width:30px;height:40px;border-radius:7px;display:grid;place-items:center;font-size:22px;box-shadow:0 3px 0 #d6cce6}
+.bkm{background:#9b8cff}.frm{background:#fff}
+.levels{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:max-content;gap:16px;padding:8px 18px 20px;overflow:auto;align-content:center;max-width:980px;width:100%;margin:0 auto}
+@media (min-aspect-ratio:4/3){.levels{grid-template-columns:repeat(6,1fr)}}
+@media (max-width:600px){.levels{grid-template-columns:repeat(3,1fr);gap:12px;padding:6px 12px 16px}.lv{padding:8px 4px}.lv .num{width:42px;height:42px;font-size:22px}.lv .pic{font-size:34px}.tag{font-size:18px;padding:6px 10px}.title b{font-size:22px}.title .mini{display:none}}
+.lv{position:relative;background:#fff;border-radius:24px;padding:14px 6px 12px;box-shadow:0 6px 0 #d6cce6;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lv .num{width:54px;height:54px;border-radius:50%;color:#fff;font-weight:800;font-size:26px;display:grid;place-items:center;background:var(--col)}
+.lv .pic{font-size:46px;line-height:1.2}
+.lv .cards{font-size:14px;font-weight:800;color:#8a7fa6;display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:110px}
+.lv .cards i{width:7px;height:10px;border-radius:2px;background:var(--col);opacity:.7}
+.lv .st{display:flex}
+.lv.locked{opacity:.55}
+.lv .lock{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;background:rgba(255,255,255,.35);border-radius:24px}
+.lv:active{transform:translateY(4px);box-shadow:0 2px 0 #d6cce6}
+.card{position:relative;padding:0;background:none;perspective:900px;width:var(--cw);height:var(--ch)}
+.card .in{position:absolute;inset:0;transition:transform .35s cubic-bezier(.3,1.3,.6,1);transform-style:preserve-3d}
+.card.up .in{transform:rotateY(180deg)}
+.card .bk,.card .fr{position:absolute;inset:0;border-radius:calc(var(--cw)*.14);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
+.card .bk{background:var(--col);box-shadow:0 5px 0 rgba(0,0,0,.18),inset 0 0 0 4px rgba(255,255,255,.55)}
+.card .bk svg{width:52%;height:52%}
+.card .fr{transform:rotateY(180deg);background:#fff;box-shadow:0 5px 0 #d6cce6;font-size:calc(var(--cw)*.6);line-height:1}
+.card.matched .fr{box-shadow:0 5px 0 #8fdca4,inset 0 0 0 5px #8fdca4;animation:boing .5s}
+.card:active:not(.up) .in{transform:scale(.95)}
+@keyframes boing{0%{transform:rotateY(180deg) scale(1)}40%{transform:rotateY(180deg) scale(1.15)}100%{transform:rotateY(180deg) scale(1)}}
+.ov{position:fixed;inset:0;background:rgba(43,35,64,.45);display:flex;overflow:auto;z-index:5}
+.ov[hidden]{display:none}
+.ov>.cardbox{margin:auto;background:#fff;border-radius:30px;padding:22px 26px;text-align:center;box-shadow:0 10px 0 #d6cce6;min-width:280px}
+.ov h2{margin:0;font-size:40px;color:#ff5fa0}
+.bigstars{display:flex;justify-content:center;gap:6px;margin:8px 0 14px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{background:#2fbf4a;color:#fff;font-weight:800;font-size:24px;border-radius:22px;padding:10px 22px;min-height:70px;min-width:96px;box-shadow:0 5px 0 #1f8a33;display:flex;align-items:center;gap:8px;justify-content:center}
+.btn svg{width:34px;height:34px}
+.btn.alt{background:#9b8cff;box-shadow:0 5px 0 #6b5cd0}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.conf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:6;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<script>if(localStorage.getItem('portalVoice')!=='on')document.documentElement.classList.add('novoice')</script>
+</head>
+<body>
+<section id="home">
+  <div class="top">
+    <a class="round" href="../../" aria-label="Portal"><svg viewBox="0 0 40 40"><path d="M6 20 L20 7 L34 20 M10 17 V33 H30 V17" stroke="#2b2340" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <div class="title"><span class="mini bkm"></span><span class="mini frm">🐶</span><span class="mini frm">🐶</span><b>Memory Pairs</b></div>
+    <div class="grow"></div>
+    <button class="round mute" id="muteH" aria-label="Sound"></button>
+  </div>
+  <div class="levels" id="levels"></div>
+</section>
+<section id="play" hidden>
+  <div class="top">
+    <button class="round" id="back" aria-label="Levels"><svg viewBox="0 0 40 40"><path d="M25 8 L12 20 L25 32" stroke="#2b2340" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="tag" id="lvtag">Level 1</div>
+    <div class="tag" id="pairsTag"></div>
+    <div class="grow"></div>
+    <button class="round mute" id="muteP" aria-label="Sound"></button>
+  </div>
+  <div id="board"></div>
+</section>
+<div class="ov" id="ov" hidden><div class="cardbox" id="ovbox"></div></div>
+<script>
+/* ---------- levels ---------- */
+const SETS={
+  animals:['🐶','🐱','🐰','🐸','🐷','🐮','🦁','🐵','🐥','🐻','🐼','🦊'],
+  fruit:['🍎','🍌','🍇','🍓','🍊','🍉','🍒','🍐','🍍','🥝','🍑','🫐'],
+  vehicles:['🚗','🚌','🚒','🚓','🚑','🚜','🚂','✈️','🚀','🚲','🚁','⛵'],
+  space:['🚀','🌙','⭐','🪐','☀️','🌍','👽','🛸','☄️','🌈','🔭','👨‍🚀']
+};
+const LV=[['animals',4],['animals',6],['animals',8],['fruit',8],['fruit',10],['fruit',12],
+  ['vehicles',12],['vehicles',14],['vehicles',16],['space',16],['space',18],['space',20]].map(([set,cards],i)=>({set,cards,peek:i<3}));
+function shuffle(a,rnd=Math.random){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function deal(i,rnd=Math.random){const L=LV[i],pics=shuffle([...SETS[L.set]],rnd).slice(0,L.cards/2);return shuffle([...pics,...pics],rnd)}
+// 3 stars: at most one miss per pair (even perfect memory needs some lucky guesses); 2 stars: at most two misses per pair
+function starsFor(pairs,misses){return misses<=pairs?3:misses<=pairs*2?2:1}
+
+/* ---------- saved progress (this device) ---------- */
+const KEY='memorypairs';
+let S=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return {stars:s.stars&&typeof s.stars==='object'?s.stars:{},mute:!!s.mute}}catch(e){}return {stars:{},mute:false}})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const bestStars=i=>S.stars[i]||0;
+const isOpen=i=>i===0||bestStars(i-1)>0;
+function recordWin(i,stars){if(stars>bestStars(i)){S.stars[i]=stars;save()}}
+
+/* ---------- sound ---------- */
+let AC;const A=()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}};
+function tone(f,t0,d,type='sine',vol=.15,f2){if(S.mute)return;const a=A();if(!a)return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(vol,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d+.05)}
+function say(t){if(localStorage.getItem('portalVoice')!=='on'||S.mute)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.9;u.pitch=1.25;speechSynthesis.speak(u)}catch(e){}}
+const FX={flip:()=>tone(520,0,.08,'triangle',.08,700),match:()=>{tone(660,0,.12,'triangle',.12);tone(880,.1,.12,'triangle',.12);tone(1320,.2,.18,'triangle',.1)},
+  miss:()=>{tone(330,0,.15,'sine',.1,250)},win:()=>{[523,659,784,1047,784,1047].forEach((f,k)=>tone(f,k*.12,.2,'triangle',.12))}};
+
+/* ---------- play ---------- */
+const $=id=>document.getElementById(id);
+const SETCOL={animals:'#ff8a3d',fruit:'#2fbf4a',vehicles:'#2f9bff',space:'#7b5cd6'};
+const BACK='<svg viewBox="0 0 40 40"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff" opacity=".9"/></svg>';
+const STAR=(on,sz=40)=>`<svg viewBox="0 0 40 40" width="${sz}" height="${sz}"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="${on?'#ffc928':'#e6e0ef'}" stroke="${on?'#e0a800':'#d0c8de'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+let P=null;
+function startLevel(i){
+  if(P)clearTimeout(P.timer);hideOv();
+  const L=LV[i];P={i,cards:deal(i),up:[],done:new Set(),misses:0,lock:false,timer:null,won:false};
+  $('home').hidden=true;$('play').hidden=false;$('lvtag').textContent='Level '+(i+1);
+  const b=$('board');b.style.setProperty('--col',SETCOL[L.set]);
+  b.innerHTML=P.cards.map((c,k)=>`<button class="card" data-k="${k}" aria-label="card"><div class="in"><div class="bk">${BACK}</div><div class="fr">${c}</div></div></button>`).join('');
+  updPairs();layout();
+  {P.lock=true;const me=P;setTimeout(()=>{if(P===me&&!L.peek)P.lock=false},300)}
+  if(L.peek){P.lock=true;cardEls().forEach(e=>e.classList.add('up'));const me=P;P.timer=setTimeout(()=>{if(P!==me)return;cardEls().forEach(e=>e.classList.remove('up'));P.lock=false},2000)}
+  say('Find the pairs!');
+}
+const cardEls=()=>[...document.querySelectorAll('#board .card')];
+// one dot per pair, filled when found
+function updPairs(){const n=P.cards.length/2,got=P.done.size/2;$('pairsTag').innerHTML=Array.from({length:n},(_,k)=>`<i class="pd${k<got?' on':''}"></i>`).join('')}
+function tapCard(k){
+  if(!P||P.lock||P.won||P.done.has(k)||P.up.includes(k)||k<0||k>=P.cards.length)return;
+  A();const els=cardEls();els[k].classList.add('up');P.up.push(k);FX.flip();
+  if(P.up.length<2)return;
+  const [a,b]=P.up;
+  if(P.cards[a]===P.cards[b]){P.done.add(a);P.done.add(b);P.up=[];els[a].classList.add('matched');els[b].classList.add('matched');FX.match();updPairs();
+    if(P.done.size===P.cards.length){P.won=true;P.stars=starsFor(P.cards.length/2,P.misses);P.opened=P.i+1<LV.length&&!isOpen(P.i+1);recordWin(P.i,P.stars);
+      const me=P;P.timer=setTimeout(()=>{if(P===me)win()},700)}
+    return}
+  P.misses++;P.lock=true;const me=P;
+  P.timer=setTimeout(()=>{if(P!==me)return;FX.miss();els[a].classList.remove('up');els[b].classList.remove('up');P.up=[];P.lock=false},1000);
+}
+$('board').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)tapCard(+c.dataset.k)});
+function win(){
+  const i=P.i,st=P.stars,opened=P.opened&&isOpen(i+1);FX.win();confetti();
+  showOv(`<div id="winCard"><h2>Yay! 🎉</h2><div class="bigstars">${[1,2,3].map(n=>STAR(n<=st,78)).join('')}</div>
+    ${opened?`<div style="font-size:22px;font-weight:800;color:#2fbf4a;margin-bottom:10px">🔓 ${i+2}</div>`:''}
+    <div class="btns">${i+1<LV.length?`<button class="btn" id="next" aria-label="Next"><svg viewBox="0 0 40 40"><path d="M12 6 L34 20 L12 34Z" fill="#fff"/></svg></button>`:''}
+    <button class="btn alt" id="again" aria-label="Again"><svg viewBox="0 0 40 40"><path d="M30 12a12 12 0 1 0 3 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M34 4v11H23z" fill="#fff"/></svg></button>
+    <button class="btn alt" id="levelsBtn" aria-label="Levels"><svg viewBox="0 0 40 40"><g fill="#fff"><rect x="5" y="5" width="12" height="12" rx="3"/><rect x="23" y="5" width="12" height="12" rx="3"/><rect x="5" y="23" width="12" height="12" rx="3"/><rect x="23" y="23" width="12" height="12" rx="3"/></g></svg></button></div></div>`);
+  if($('next'))$('next').onclick=()=>startLevel(i+1);$('again').onclick=()=>startLevel(i);$('levelsBtn').onclick=toHome;
+  say(st===3?'Super memory! Three stars!':'You found them all!');
+}
+function showOv(h){$('ovbox').innerHTML=h;$('ov').hidden=false}
+function hideOv(){$('ov').hidden=true}
+function confetti(){const cols=['#ff5fa0','#ffc928','#2fbf4a','#2f9bff','#9b5cff','#ff8a3d'];
+  for(let k=0;k<60;k++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cols[k%6];
+    d.style.animationDuration=(1.6+Math.random()*1.6)+'s';d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}}
+function toHome(){if(P)clearTimeout(P.timer);P=null;hideOv();$('play').hidden=true;$('home').hidden=false;renderHome()}
+$('back').onclick=toHome;
+function renderHome(){
+  $('levels').innerHTML=LV.map((L,i)=>{const open=isOpen(i);return `<button class="lv${open?'':' locked'}" data-i="${i}" style="--col:${SETCOL[L.set]}" aria-label="Level ${i+1}">
+    <span class="num">${i+1}</span><span class="pic">${open?SETS[L.set][0]:'🔒'}</span>
+    <span class="cards">${'<i></i>'.repeat(L.cards)}</span>
+    <span class="st">${[1,2,3].map(n=>STAR(n<=bestStars(i),26)).join('')}</span></button>`}).join('')}
+$('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;A();const i=+b.dataset.i;
+  if(!isOpen(i)){tone(200,0,.15,'square',.06);b.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:260});return}
+  startLevel(i)});
+// sound on/off, remembered on this device
+const SND_ON='<svg viewBox="0 0 40 40"><path d="M6 15h7l10-7v24l-10-7H6z" fill="#2b2340"/><path d="M28 13q5 7 0 14M32 9q9 11 0 22" stroke="#2b2340" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>',SND_OFF='<svg viewBox="0 0 40 40"><path d="M6 15h7l10-7v24l-10-7H6z" fill="#2b2340"/><path d="M28 15l9 10M37 15l-9 10" stroke="#e8392f" stroke-width="3.5" stroke-linecap="round"/></svg>';
+function showMute(){for(const id of ['muteP','muteH']){const b=$(id);b.innerHTML=S.mute?SND_OFF:SND_ON;b.setAttribute('aria-pressed',String(!S.mute))}}
+function toggleMute(){S.mute=!S.mute;save();if(S.mute)try{speechSynthesis.cancel()}catch(e){}else tone(660,0,.12,'triangle',.12);showMute()}
+['muteP','muteH'].forEach(id=>$(id).onclick=toggleMute);showMute();
+renderHome();
+// fit every card on screen: try each number of columns, keep the one with the biggest cards (3:4 cards)
+function layout(){if(!P)return;const b=$('board'),n=P.cards.length,gap=innerWidth<600?8:12;
+  const Wd=b.clientWidth-24,Ht=b.clientHeight-20;let best=null;
+  for(let cols=2;cols<=8;cols++){const rows=Math.ceil(n/cols);const cw=Math.min((Wd-gap*(cols-1))/cols,((Ht-gap*(rows-1))/rows)*.75,210);
+    if(!best||cw>best.cw+.5)best={cols,cw}}
+  const cw=Math.floor(best.cw);b.style.setProperty('--cw',cw+'px');b.style.setProperty('--ch',Math.floor(cw/.75)+'px');b.style.setProperty('--gap',gap+'px');
+  b.style.gridTemplateColumns=`repeat(${best.cols},${cw}px)`}
+addEventListener('resize',layout);
+</script>
+</body>
+</html>

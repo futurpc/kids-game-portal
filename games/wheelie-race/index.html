@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: fast, cheering, "vroom!"; every instruction is spoken
-   IDEA: a behind-the-car road race; the player holds a real-feeling steering wheel and a big GO pedal
-   PICTURE: a road rushing toward a finish arch, the player's car with their name on the plate
+   IDEA: a behind-the-car road race; Buddy holds a real-feeling steering wheel and a big GO pedal
+   PICTURE: a road rushing toward a finish arch, the car with BUDDY on the plate
    COLOUR and TYPE: sky blue, grass green, racing red, sunny yellow; Baloo 2
    LAYOUT: progress + coins + place on top; wheel bottom-left; brake and GO bottom-right */
 :root{--ink:#2b2340;--r:#ff4a3d;--y:#ffcf1f;--g:#2fbf4a;--b:#2f9bff}
@@ -188,7 +188,7 @@ function tone(f,t0,d,type='sine',vol=.15,f2){const a=A();if(!a)return;const o=a.
 const SND={coin:()=>{tone(988,0,.08,'square',.07);tone(1319,.07,.18,'square',.07)},bonk:()=>{tone(160,0,.25,'square',.12,70);tone(90,0,.3,'triangle',.2,50)},boost:()=>tone(300,0,.7,'sawtooth',.08,1400),
  beep:()=>tone(660,0,.25,'square',.1),gobeep:()=>tone(1320,0,.5,'square',.1),horn:()=>{tone(392,0,.35,'square',.09);tone(494,0,.35,'square',.07)},bump:()=>tone(120,0,.18,'square',.1,80),
  win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.12,.3,'triangle',.16)),pick:()=>tone(700,0,.1,'sine',.15,1000)};
-const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.25;speechSynthesis.speak(u)}catch(e){}};
+const say=t=>{if(localStorage.getItem('portalVoice')!=='on')return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.25;speechSynthesis.speak(u)}catch(e){}};
 let eng=null;
 function engineOn(){const a=A();if(!a||eng)return;const o=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=500;g.gain.value=.0001;o.connect(f);o2.connect(f);f.connect(g).connect(a.destination);o.start();o2.start();eng={o,o2,g}}
 function engineSet(p,on){if(!eng||!ac)return;const t=ac.currentTime;eng.o.frequency.setTargetAtTime(48+p*150,t,.05);eng.o2.frequency.setTargetAtTime(24+p*75,t,.05);eng.g.gain.setTargetAtTime(on?.035+p*.03:.0001,t,.08)}
@@ -477,7 +477,7 @@ function update(dt){
   speed=clamp(speed,0,(boostT>0?MAX*1.3:MAX)*catchUp());
   if(bonkT>0)bonkT-=dt;
   pos+=speed*dt;skyX+=dx*ps.curve*.02*sp*60;
-  // nudge the GO pedal if he hasn't pressed it
+  // nudge the GO pedal if the player hasn't pressed it
   if(!gas&&speed<MAX*.1){idleT+=dt;if(idleT>3){idleT=-6;$('gas').classList.add('nudge');say('Hold the green GO button!')}}else{idleT=0;$('gas').classList.remove('nudge')}
   // collisions
   const pz=pos+PZ;for(const g of[seg(pz-SEG),seg(pz)])for(const o of g.sp){
@@ -558,6 +558,48 @@ function render(){
   if(boostT>0){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;for(let k=0;k<10;k++){const a=rnd()*Math.PI*2,r1=Math.min(W,H)*.3,r2=r1+60+rnd()*80;ctx.beginPath();ctx.moveTo(W/2+Math.cos(a)*r1,h+Math.sin(a)*r1*.6);ctx.lineTo(W/2+Math.cos(a)*r2,h+Math.sin(a)*r2*.6);ctx.stroke()}}
   ctx.restore();
 }
+
+// ---------- rear-view mirror: shows the cars behind you (the other player gets a name tag) ----------
+function carFront(kind,col){ // front view, 240 wide, origin bottom-centre (like carRear)
+  const dk='#2b2340',gl='#bfe9ff',lamp='#fff6b0';
+  if(kind==='monster'){rr(-130,-84,54,84,14,dk);rr(76,-84,54,84,14,dk);rr(-112,-146,224,66,20,col);rr(-76,-200,152,60,14,col);rr(-62,-192,124,40,8,gl);circ(-82,-114,13,lamp);circ(82,-114,13,lamp);rr(-36,-122,72,22,6,dk)}
+  else if(kind==='tractor'){rr(-128,-118,54,118,16,dk);rr(74,-118,54,118,16,dk);rr(-70,-118,140,84,10,col);rr(-62,-214,124,100,10,col);rr(-50,-202,100,64,6,gl);rr(-30,-100,60,40,6,'#3a3f4a');circ(-48,-74,11,lamp);circ(48,-74,11,lamp);rr(-6,-250,12,40,4,'#555')}
+  else if(kind==='jeep'){rr(-124,-64,48,64,14,dk);rr(76,-64,48,64,14,dk);rr(-116,-150,232,92,10,col);rr(-102,-222,204,72,8,dk);rr(-90,-214,180,50,6,gl);for(let k=-3;k<=3;k++)rr(k*14-4,-140,8,46,3,dk);circ(-82,-116,18,lamp);circ(82,-116,18,lamp);rr(-120,-70,240,16,6,'#555')}
+  else{rr(-122,-46,46,46,12,dk);rr(76,-46,46,46,12,dk);rr(-120,-118,240,80,30,col);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-84,-112);ctx.lineTo(-60,-172);ctx.lineTo(60,-172);ctx.lineTo(84,-112);ctx.fill();
+    ctx.fillStyle=gl;ctx.beginPath();ctx.moveTo(-68,-114);ctx.lineTo(-50,-162);ctx.lineTo(50,-162);ctx.lineTo(68,-114);ctx.fill();
+    rr(-108,-96,40,20,8,lamp);rr(68,-96,40,20,8,lamp);rr(-40,-80,80,22,8,dk);if(kind==='rocket'){ctx.fillStyle='#ff8a1f';ctx.beginPath();ctx.moveTo(-20,-172);ctx.lineTo(0,-200);ctx.lineTo(20,-172);ctx.fill()}}
+}
+let behindSaid=0;
+function mirror(){
+  if(!(state==='race'||state==='count'||state==='done')||!segs.length)return;
+  const hb=$('hud').getBoundingClientRect().bottom,mw=Math.min(W*.36,360),mh=Math.round(mw*.3),mx=W/2-mw/2,my=hb+16,pz=pos+PZ;
+  const list=rivals.map(r=>({z:r.z,o:r.o,kind:r.kind,col:r.col}));
+  if(remote)list.push({z:remote.z,o:remote.o,kind:remote.car,col:remote.col,name:remote.name,me:1});
+  const RANGE=6000,D0=500,cars=list.map(c=>Object.assign(c,{d:pz-c.z})).filter(c=>c.d>40&&c.d<RANGE).sort((a,b)=>b.d-a.d);
+  const friend=cars.find(c=>c.me),close=friend&&friend.d<1800;
+  if(close&&state==='race'&&tNow-behindSaid>9000){behindSaid=tNow;say(friend.name+' is right behind you!',{queue:true})}
+  ctx.save();
+  rr(W/2-8,my-18,16,20,4,'#2b2340');
+  const pulse=close?.5+.5*Math.sin(tNow/120):0;
+  ctx.fillStyle=close?`rgb(255,${Math.round(95+60*pulse)},${Math.round(176+40*pulse)})`:'#2b2340';
+  ctx.beginPath();ctx.roundRect(mx-7,my-7,mw+14,mh+14,mh*.4);ctx.fill();
+  ctx.beginPath();ctx.roundRect(mx,my,mw,mh,mh*.33);ctx.clip();
+  const hz=my+mh*.34,bot=my+mh*1.25,rh=mw*.62,cx=W/2;
+  const sk=ctx.createLinearGradient(0,my,0,hz);sk.addColorStop(0,T.sky[0]);sk.addColorStop(1,T.sky[1]);ctx.fillStyle=sk;ctx.fillRect(mx,my,mw,hz-my+1);
+  ctx.fillStyle=T.hill;ctx.fillRect(mx,hz-mh*.06,mw,mh*.07);ctx.fillStyle=T.g1;ctx.fillRect(mx,hz,mw,my+mh-hz);
+  const P=d=>{const k=D0/(d+D0);return{k,y:hz+(bot-hz)*k}},X=(o,k)=>cx+(o-px)*rh*k;
+  const band=(o,col)=>{const a=P(0),b=P(RANGE*2);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(X(-o,a.k),a.y);ctx.lineTo(X(o,a.k),a.y);ctx.lineTo(X(o,b.k),b.y);ctx.lineTo(X(-o,b.k),b.y);ctx.fill()};
+  band(1.15,T.rum1);band(1,T.r1);
+  ctx.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<14;k++){const d0=(pz%600)+k*600,a=P(d0),b=P(d0+260);if(a.y<hz)break;
+    ctx.beginPath();ctx.moveTo(X(-.03,a.k),a.y);ctx.lineTo(X(.03,a.k),a.y);ctx.lineTo(X(.03,b.k),b.y);ctx.lineTo(X(-.03,b.k),b.y);ctx.fill()}
+  for(const c of cars){const p=P(c.d),w=mw*.42*p.k;if(w<3)continue;
+    ctx.save();ctx.translate(X(c.o,p.k),p.y);ctx.scale(w/240,w/240);carFront(c.kind,c.col);
+    if(c.name&&w>14){ctx.font='800 64px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.lineWidth=14;ctx.strokeStyle='#fff';const ny=c.kind==='tractor'||c.kind==='jeep'||c.kind==='monster'?-262:-200;
+      const s=Math.max(1,52/w);ctx.scale(s,s);ctx.strokeText(c.name,0,ny/s);ctx.fillStyle='#ff2f9b';ctx.fillText(c.name,0,ny/s)}
+    ctx.restore()}
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.moveTo(mx+mw*.12,my);ctx.lineTo(mx+mw*.26,my);ctx.lineTo(mx+mw*.12,my+mh);ctx.lineTo(mx-mw*.02,my+mh);ctx.fill();
+  ctx.restore();
+}
 const STARS=Array.from({length:60},()=>[Math.random(),Math.random()*.95,Math.random()<.2?3:2]);
 function skyline(h){for(const[c,hh,sp,o]of[[T.hill2,.3,.25,0],[T.hill,.18,.5,7]]){ctx.fillStyle=c;const bw=Math.max(40,W/14),off=skyX*sp*W,sh=(off%bw+bw)%bw,k0=Math.floor(off/bw);
   for(let i=-1;i<=W/bw+1;i++){const k=i+k0,bh=H*hh*(.35+.65*Math.abs(Math.sin(k*12.9898+o)));ctx.fillRect(i*bw-sh,h-bh,bw-5,bh+2);if(o===0){ctx.fillStyle='rgba(255,255,255,.35)';for(let y=h-bh+8;y<h-8;y+=14)ctx.fillRect(i*bw-sh+6,y,bw-17,5);ctx.fillStyle=c}}}}
@@ -571,7 +613,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;tNow=t;
   if(keySteer)wheelA=lerp(wheelA,keySteer*100,1-Math.exp(-10*dt));
   steer=clamp(wheelA/100,-1,1);
   $('wg').setAttribute('transform',`rotate(${(wheelA*1.1).toFixed(1)} 100 100)`);
-  update(dt);render();requestAnimationFrame(loop)}
+  update(dt);render();mirror();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 // ---------- input: wheel ----------

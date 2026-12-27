@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Domino Pals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Domino Pals: same modes and hint bulb as Chess Pals (together here, two screens, Robo), with dominoes.
+   Each number has its own colour, so Buddy can match by colour as well as by counting dots.
+   COLOUR: green felt table, cream tiles, coloured dots; Baloo 2 rounded */
+:root{--ink:#2b2340;--sun:#ffcf1f;--grn:#2fbf4a;--coral:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#e3f4e8;color:var(--ink);font:600 18px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+.app{position:fixed;inset:0;display:flex;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));align-items:center;justify-content:center}
+.side{display:flex;flex-direction:column;gap:10px;justify-content:space-between;align-self:stretch;width:270px;flex:none}
+@media (orientation:portrait),(max-aspect-ratio:5/4){.app{flex-direction:column}.side{display:contents}.top-row{order:0}.bwrap{order:1}.bot-row{order:2}}
+.ib{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.12);flex:none;padding:0;text-decoration:none}
+.ib svg{width:30px;height:30px}
+.tools{display:flex;gap:10px;align-items:center}
+.pcard{background:#fff;border-radius:24px;padding:10px 12px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:flex;align-items:center;gap:10px;border:4px solid transparent;transition:border-color .2s;width:100%}
+.pcard.turn{border-color:var(--sun);box-shadow:0 6px 0 rgba(0,0,0,.12),0 0 0 6px rgba(255,207,31,.35)}
+.top-row .pcard,.bot-row .pcard{flex:1;width:auto}
+.pcard .av{width:54px;height:54px;flex:none}
+.pcard .nm{font-size:22px;font-weight:800;line-height:1}
+.pcard .cap{display:flex;flex-wrap:wrap;gap:0;margin-top:2px;min-height:22px}
+.pcard .cap svg{width:22px;height:22px;margin-right:-4px}
+.pcard .info{flex:1}
+.hint{width:74px;height:74px;border-radius:50%;background:var(--sun);box-shadow:0 6px 0 #c9a400;display:grid;place-items:center;flex:none}
+.hint svg{width:48px;height:48px}
+.hint:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a400}
+.hint.think{animation:think .6s ease-in-out infinite}@keyframes think{50%{transform:scale(1.1)}}
+.hint[disabled]{opacity:.35;box-shadow:0 6px 0 #c9a400}
+.hint{position:relative}.hint.rest{background:#d9d3e6;box-shadow:0 6px 0 #aaa2bd}
+.hint .zz{position:absolute;right:-6px;top:-10px;font-size:28px;line-height:1}
+.top-row,.bot-row{display:flex;gap:10px;align-items:center;width:var(--bs)}
+@media not ((orientation:portrait) or (max-aspect-ratio:5/4)){.top-row,.bot-row{width:100%;flex-direction:column;align-items:stretch}.top-row .tools{order:-1}}
+.board{position:relative;width:var(--bs);height:var(--bs);border-radius:18px;overflow:hidden;box-shadow:0 8px 0 #4e8a40,0 0 0 8px #5ea64c;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);flex:none}
+.sq{position:relative;display:grid;place-items:center}
+.sq.l{background:var(--light)}.sq.d{background:var(--dark)}
+.sq.last::before{content:"";position:absolute;inset:0;background:rgba(255,207,31,.45)}
+.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(47,155,255,.45)}
+.sq.chk::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,60,60,.85),rgba(255,60,60,0) 70%)}
+.sq svg.pc{position:relative;width:90%;height:90%;z-index:1;pointer-events:none}
+.sq svg.pc.moved{animation:land .3s ease-out}
+@keyframes land{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+.dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(43,35,64,.28);z-index:2;pointer-events:none}
+.ring{position:absolute;inset:6%;border-radius:50%;border:6px solid rgba(255,80,80,.7);z-index:2;pointer-events:none}
+.sq.hf::after,.sq.ht::after{content:"";position:absolute;inset:3px;border-radius:12px;border:6px solid var(--sun);z-index:3;animation:hp .9s ease-in-out infinite;pointer-events:none}
+.star{position:absolute;width:60%;height:60%;z-index:3;pointer-events:none;animation:hp .9s ease-in-out infinite}
+@keyframes hp{50%{transform:scale(1.08);opacity:.75}}
+.coord{position:absolute;font-size:11px;font-weight:800;opacity:.45;left:3px;top:0;pointer-events:none}
+.pcard .av svg{width:54px;height:54px;display:block}
+.pcard .think{font-size:34px;animation:hp .8s ease-in-out infinite}
+.bwrap{position:relative;order:1}
+.netst{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(43,35,64,.85);color:#fff;font-size:22px;font-weight:800;padding:10px 20px;border-radius:18px;z-index:5;text-align:center}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 4px}
+.modes button{background:#f3f0fa;border-radius:22px;padding:10px 6px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:20px;font-weight:800;line-height:1.1}
+.modes svg{width:100%;max-width:130px;height:auto}
+.card.lob{max-width:640px;position:relative}
+.lob .big{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+.lob .big button{border-radius:24px;background:#eef6ff;padding:14px 8px;font-size:24px;font-weight:800;display:grid;justify-items:center;gap:4px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.lob .big svg{width:110px}
+.lob .code{display:flex;gap:12px;justify-content:center;margin:8px 0}
+.lob .code span{width:76px;height:76px;border-radius:18px;background:#f3f0fa;display:grid;place-items:center;font-size:50px;border:3px dashed #cfc8e0}
+.lob .zoo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.lob .zoo button{font-size:46px;background:#fff6dc;border-radius:18px;padding:6px 0;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+.lob .st{font-size:20px;font-weight:800;min-height:28px;margin:4px 0}
+.lob .x{position:absolute;top:12px;right:12px;width:48px;height:48px;border-radius:50%;background:#eef1f6;display:grid;place-items:center}
+.lob .x svg{width:28px;height:28px}
+.whop{display:flex;gap:12px;justify-content:center}
+.whop button{display:flex;align-items:center;gap:8px;background:#f3f0fa;border-radius:999px;padding:6px 18px 6px 6px;font-size:22px;font-weight:800;border:4px solid transparent}
+.whop button.on{border-color:var(--grn);background:#e6f9ea}
+.whop svg{width:48px;height:48px}
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(30,40,80,.45);display:grid;place-items:center;z-index:10;padding:16px}
+.card{background:#fff;border-radius:32px;padding:22px 26px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.18);max-width:560px;width:100%}
+.card h2{margin:0 0 6px;font-size:40px;line-height:1.1}
+.card p{margin:0 0 12px;font-size:20px}
+.pickc{display:flex;gap:16px;justify-content:center;margin:10px 0}
+.pickc button{background:#f3f0fa;border-radius:24px;padding:12px 16px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:22px;font-weight:800}
+.pickc button svg{width:96px;height:96px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.btn{background:var(--grn);color:#fff;font-size:26px;font-weight:800;border-radius:999px;padding:6px 26px;min-height:64px;box-shadow:0 6px 0 #1c8a33}
+.btn.alt{background:#5c8fd6;box-shadow:0 6px 0 #3d6aa8}
+.conf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:11;animation:fall 2.6s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.sq.hf::after,.sq.ht::after,.star,svg.pc.moved{animation:none}}
+
+/* ---------- dominoes layout: other player on top, the table in the middle, your tiles at the bottom ---------- */
+.app{flex-direction:column;align-items:stretch;justify-content:stretch;gap:8px}
+.trow,.brow{display:flex;align-items:center;gap:10px;flex:none}
+.trow .pcard,.brow .pcard{width:auto;flex:none;min-width:180px}
+.pcard .cnt{display:flex;align-items:center;gap:4px;font-size:20px;font-weight:800;color:#6b5f86}
+.pcard .cnt svg{width:12px;height:24px}
+.hand{flex:1;display:flex;justify-content:center;align-items:flex-end;gap:6px;flex-wrap:wrap;min-height:40px}
+.ht{padding:0;border-radius:10px;transition:transform .15s;position:relative;flex:none}
+.ht svg{width:calc(var(--th,110px)/2);height:var(--th,110px);display:block}
+.ht.no{opacity:.4}
+.ht.sel{transform:translateY(-14px);box-shadow:0 0 0 5px var(--sun)}
+.ht.hl{box-shadow:0 0 0 5px var(--sun);animation:hp .9s ease-in-out infinite}
+.ht.sel.hl{transform:translateY(-14px)}
+.ht.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hand.down .ht svg,.trow .ht svg{width:calc(var(--th,110px)*.3);height:calc(var(--th,110px)*.6)}
+.table{flex:1;min-height:0;background:#2f8f5b;border-radius:26px;box-shadow:inset 0 0 0 8px #26784b,0 6px 0 rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:12px;position:relative}
+.line{flex:none}
+.lt{display:block;padding:0;position:relative;border-radius:9px}
+.lt svg{width:var(--w);height:var(--h);display:block}
+.lt.new{box-shadow:0 0 0 4px rgba(255,207,31,.8)}
+.lt.ghost{opacity:.7;outline:4px dashed var(--sun);outline-offset:2px;animation:hp .9s ease-in-out infinite}
+.lt.ghost.hstar::after{content:"⭐";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--s,50px)*.75)}
+.empty{font-size:80px;animation:hp 1.2s ease-in-out infinite}
+.bone{display:flex;flex-direction:column;align-items:center;gap:0;background:#fff;border-radius:20px;padding:6px 10px;box-shadow:0 6px 0 rgba(0,0,0,.12);font-size:20px;font-weight:800;flex:none}
+.bone svg{width:26px;height:52px}
+.bone[disabled]{opacity:.45}
+.bone.need{background:#fff3b0;animation:hp .9s ease-in-out infinite}
+.bone.hl{box-shadow:0 0 0 6px var(--sun)}
+.msg{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(43,35,64,.85);color:#fff;font-size:28px;font-weight:800;padding:6px 20px;border-radius:18px;z-index:4;pointer-events:none}
+.card .pickc button svg{width:96px;height:96px}
+@media (max-width:700px){
+  .trow,.brow{flex-wrap:wrap}.trow .hand,.brow .hand{flex-basis:100%;order:3}
+  .trow .pcard,.brow .pcard{min-width:0;flex:1}
+  .pcard .av,.pcard .av svg{width:40px;height:40px}.pcard .nm{font-size:18px}
+  .hint{width:62px;height:62px}.hint svg{width:40px;height:40px}
+  .modes button{font-size:16px}
+}
+@media (max-height:520px){.pcard{padding:4px 8px}.pcard .av,.pcard .av svg{width:38px;height:38px}.trow .ib{width:44px;height:44px}.hint{width:60px;height:60px}}
+.pcard.edit{cursor:pointer}.pcard.edit .nm::after{content:" ✏️";font-size:.8em}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="trow">
+    <div class="tools">
+      <a class="ib" href="../../" aria-label="Back to Kids' Game Portal"><svg viewBox="0 0 40 40"><path d="M6 20L20 7l14 13" stroke="#ff5a36" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 18v15h20V18" fill="#ffcf1f"/></svg></a>
+      <button class="ib" id="undo" aria-label="Take back"><svg viewBox="0 0 40 40"><path d="M14 12 L6 20 L14 28" stroke="#2b2340" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 20 H24 a9 9 0 0 1 0 18 H18" stroke="#2b2340" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg></button>
+      <button class="ib" id="newg" aria-label="New game"><svg viewBox="0 0 40 40"><path d="M30 12a12 12 0 1 0 3 10" stroke="#2b2340" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M34 4v11H23z" fill="#2b2340"/></svg></button>
+    </div>
+    <div class="pcard" id="cardT"><span class="av" id="avT"></span><div class="info"><div class="nm" id="nmT"></div><div class="cnt"><svg viewBox="0 0 50 100"><rect x="2" y="2" width="46" height="96" rx="9" fill="#5c4bb0"/></svg>×<span id="cntT"></span></div></div><span class="think" id="cpuThink" hidden>🤔</span></div>
+    <div class="hand" id="handT"></div>
+  </div>
+  <div class="table" id="table"><div class="line" id="line"></div><div class="msg" id="msg" hidden></div><div class="netst" id="netSt" hidden></div></div>
+  <div class="brow">
+    <div class="pcard" id="cardB"><span class="av" id="avB"></span><div class="info"><div class="nm" id="nmB"></div><div class="cnt"><svg viewBox="0 0 50 100"><rect x="2" y="2" width="46" height="96" rx="9" fill="#5c4bb0"/></svg>×<span id="cntB"></span></div></div></div>
+    <div class="hand" id="handB"></div>
+    <button class="bone" id="bone" aria-label="Take a tile from the pile"><svg viewBox="0 0 50 100"><rect x="2" y="2" width="46" height="96" rx="9" fill="#5c4bb0" stroke="#2b2340" stroke-width="3"/><path d="M25 34l5 10 11 1-8 7 3 11-11-6-11 6 3-11-8-7 11-1z" fill="#ffcf1f"/></svg><span id="boneN"></span></button>
+    <button class="hint" id="hint" aria-label="Show Buddy a good move"><span class="zz" hidden>💤</span><svg viewBox="0 0 48 48"><path d="M24 5a14 14 0 0 0-8 25.5V36h16v-5.5A14 14 0 0 0 24 5Z" fill="#fff"/><rect x="17" y="38" width="14" height="4" rx="2" fill="#fff"/><path d="M19 20 L24 27 L29 20" stroke="#c9a400" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</div>
+<div class="ov" id="ov" hidden><div class="card" id="card"></div></div>
+<div class="ov" id="lob" hidden style="z-index:12"><div class="card lob" id="lobC"></div></div>
+<script>
+/* ---------- sound and voice ---------- */
+let ac;const A=()=>{if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac};
+function tone(f,t0,d,type='sine',vol=.15,f2){const a=A();if(!a)return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(vol,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d+.05)}
+const sMove=()=>tone(520,0,.09,'triangle',.12,420),sCap=()=>{tone(300,0,.12,'square',.08,150);tone(900,.05,.12,'triangle',.1)},sChk=()=>{tone(880,0,.12,'square',.07);tone(880,.18,.12,'square',.07)},sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'triangle',.13)),sTap=()=>tone(700,0,.05,'sine',.06),sNo=()=>tone(220,0,.2,'square',.06,160);
+let voices=[];const lv=()=>{voices=speechSynthesis.getVoices()};try{lv();speechSynthesis.onvoiceschanged=lv}catch(e){}
+function say(t){if(localStorage.getItem('portalVoice')!=='on')return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.92;u.pitch=1.2;const v=voices.find(v=>/en[-_](US|GB)/i.test(v.lang)&&/female|samantha|karen|google us/i.test(v.name))||voices.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const $=id=>document.getElementById(id);
+
+/* ---------- dominoes ---------- */
+// a double-six set: 28 tiles [a,b]. Each player gets 7, the rest stay in the pile.
+// Match a number at either end of the line. No match? Take a tile from the pile; pile empty? Pass.
+// First to play all their tiles wins. If nobody can play, the one with fewer dots wins.
+const COLS=['#bbb','#e8392f','#ff8a1a','#c9a400','#2fbf4a','#2f9bff','#9b5cff'];
+const PIPS={0:[],1:[[1,1]],2:[[0,0],[2,2]],3:[[0,0],[1,1],[2,2]],4:[[0,0],[2,0],[0,2],[2,2]],5:[[0,0],[2,0],[1,1],[0,2],[2,2]],6:[[0,0],[0,1],[0,2],[2,0],[2,1],[2,2]]};
+const half=(v,ox,oy,s)=>PIPS[v].map(([c,r])=>`<circle cx="${ox+s*(.2+c*.3)}" cy="${oy+s*(.2+r*.3)}" r="${s*.1}" fill="${COLS[v]}"/>`).join('');
+function tileSvg(t,vert){const [a,b]=t,W=vert?50:100,H=vert?100:50;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-label="${a} and ${b}"><rect x="2" y="2" width="${W-4}" height="${H-4}" rx="9" fill="#fffdf5" stroke="#2b2340" stroke-width="3"/>${vert?'<path d="M9 50H41" stroke="#2b2340" stroke-width="2.5" stroke-linecap="round"/>'+half(a,2,2,46)+half(b,2,52,46):'<path d="M50 9V41" stroke="#2b2340" stroke-width="2.5" stroke-linecap="round"/>'+half(a,2,2,46)+half(b,52,2,46)}</svg>`}
+const backSvg=()=>`<svg viewBox="0 0 50 100" aria-hidden="true"><rect x="2" y="2" width="46" height="96" rx="9" fill="#5c4bb0" stroke="#2b2340" stroke-width="3"/><path d="M25 34l5 10 11 1-8 7 3 11-11-6-11 6 3-11-8-7 11-1z" fill="#ffcf1f"/></svg>`;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function newDeal(){const all=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)all.push([a,b]);shuffle(all);
+  return {hands:{w:all.slice(0,7),b:all.slice(7,14)},bone:all.slice(14),line:[],turn:'w',n:0,passes:0,miss:{w:[],b:[]},lastEnd:null,win:null}}
+const ends=st=>st.line.length?[st.line[0][0],st.line[st.line.length-1][1]]:null;
+function fits(st,t){const e=ends(st);if(!e)return ['R'];const o=[];if(t[0]===e[0]||t[1]===e[0])o.push('L');if(t[0]===e[1]||t[1]===e[1])o.push('R');return o}
+function moves(st,side){const out=[];st.hands[side].forEach((t,i)=>fits(st,t).forEach(end=>out.push({k:'play',i,end,t})));return out}
+function place(line,t,end){if(!line.length)return [t.slice()];
+  if(end==='L'){const L=line[0][0];return [[t[0]===L?t[1]:t[0],L],...line]}
+  const R=line[line.length-1][1];return [...line,[R,t[0]===R?t[1]:t[0]]]}
+const dots=h=>h.reduce((x,t)=>x+t[0]+t[1],0);
+
+/* ---------- little brain for hints and Robo ---------- */
+// likes heavy tiles and doubles, keeps numbers it still has, and leaves numbers the other player was missing
+function smart(st,s){const ms=moves(st,s);if(!ms.length)return null;const o=opp(s),hand=st.hands[s];let best=null,bv=-1e9;
+  for(const m of ms){const line=place(st.line,m.t,m.end),e=[line[0][0],line[line.length-1][1]],rest=hand.filter((_,k)=>k!==m.i);
+    let v=(m.t[0]+m.t[1])*1.2+(m.t[0]===m.t[1]?5:0);
+    for(const x of e){v+=rest.filter(t=>t[0]===x||t[1]===x).length*3;if(st.miss[o].includes(x))v+=6}
+    if(!rest.length)v+=1000;if(v>bv){bv=v;best=m}}return best}
+function cpuPick(s){const ms=moves(st,s);if(!ms.length)return null;
+  if(lvl===0)return ms[Math.floor(Math.random()*ms.length)];
+  if(lvl===1)return Math.random()<.35?ms[Math.floor(Math.random()*ms.length)]:ms.reduce((a,m)=>m.t[0]+m.t[1]>a.t[0]+a.t[1]?m:a);
+  return smart(st,s)}
+
+/* ---------- players ---------- */
+const AV={
+ buddy:'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#2ec4b6"/><path d="M16 18 L13 6 L23 14Z M44 18 L47 6 L37 14Z" fill="#ffcf1f"/><circle cx="23" cy="27" r="6" fill="#fff"/><circle cx="37" cy="27" r="6" fill="#fff"/><circle cx="24" cy="28" r="2.6" fill="#2b2340"/><circle cx="38" cy="28" r="2.6" fill="#2b2340"/><path d="M22 40 Q30 47 38 40" stroke="#2b2340" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+ grown:'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#5c8fd6"/><circle cx="30" cy="24" r="11" fill="#ffd9b8"/><path d="M12 52 Q30 32 48 52" fill="#ffd9b8"/><circle cx="26" cy="23" r="1.8" fill="#2b2340"/><circle cx="34" cy="23" r="1.8" fill="#2b2340"/><path d="M26 28 Q30 31 34 28" stroke="#2b2340" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+ cpu:'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#9b7bff"/><path d="M30 8 V15" stroke="#fff" stroke-width="3"/><circle cx="30" cy="7" r="3.5" fill="#ffcf1f"/><rect x="14" y="15" width="32" height="26" rx="8" fill="#fff"/><circle cx="23" cy="27" r="4.5" fill="#2ec4b6"/><circle cx="37" cy="27" r="4.5" fill="#2ec4b6"/><rect x="22" y="34" width="16" height="3.5" rx="1.75" fill="#2b2340"/><rect x="20" y="43" width="20" height="10" rx="4" fill="#fff"/></svg>'};
+const NAMES={buddy:'Buddy',grown:'Grown-up',cpu:'Robo'};
+// the grown-up can type their own name (kept on this device, shared by Chess, Checkers and Domino Pals)
+NAMES.grown=(localStorage.getItem('portalGrownName')||'').trim()||'Grown-up';
+function editGrown(after){A();const done=()=>{(after||hideCard)()};
+  showCard(`<h2>Grown-up's name</h2><p><input id="gName" maxlength="12" autocomplete="off" value="${esc(NAMES.grown==='Grown-up'?'':NAMES.grown)}" placeholder="Grown-up" style="font:inherit;font-size:28px;font-weight:800;text-align:center;width:min(320px,85%);padding:8px 14px;border-radius:16px;border:3px solid #d9d3e6;color:var(--ink);user-select:text;-webkit-user-select:text"></p><div class="btns"><button class="btn" id="gSave">Save</button><button class="btn alt" id="gBack">Back</button></div>`);
+  const i=$('gName');setTimeout(()=>{i.focus();i.select()},60);
+  $('gSave').onclick=()=>{const v=i.value.trim().slice(0,12);try{v?localStorage.setItem('portalGrownName',v):localStorage.removeItem('portalGrownName')}catch(e){}
+    NAMES.grown=v||'Grown-up';if(NET.ok&&S.me==='grown')send({t:'hi',who:S.me,name:NAMES.grown});if(st)render();refreshLobby();sTap();done()};
+  i.onkeydown=e=>{if(e.key==='Enter')$('gSave').click()};$('gBack').onclick=done}
+const LVLS=[['🐣','Easy'],['🦊','Medium'],['🦉','Hard']];
+const opp=c=>c==='w'?'b':'w';
+
+/* ---------- game state ---------- */
+// seats: 'w' plays first, 'b' second. bottom = the seat shown at the bottom (this screen's player)
+let mode='local',lvl=0,bottom='w',who={w:'buddy',b:'grown'},mine={w:true,b:true};
+let hintAt=null,hintBone=false; // hint rests on Buddy's next turn after he uses it
+let st,hist=[],sel=-1,hintM=null,over=false,cpuT=0,passT=0,waitSaid=0;
+let S={wins:0,games:0,me:'buddy'};try{S=Object.assign(S,JSON.parse(localStorage.getItem('dominopals'))||{})}catch(e){}
+const saveS=()=>{try{localStorage.setItem('dominopals',JSON.stringify(S))}catch(e){}};
+const pack=()=>({st,hist,over});
+function saveGame(){if(mode==='net')return;try{localStorage.setItem('dominopals-game',JSON.stringify(Object.assign(pack(),{mode,lvl,bottom,who,mine,hintAt})))}catch(e){}}
+const buddyCol=()=>who.w==='buddy'?'w':who.b==='buddy'?'b':null;
+const buddyHere=()=>{const c=buddyCol();return !!c&&mine[c]};
+const nameOf=c=>mode==='net'&&!mine[c]&&NET.other&&NET.other.name?NET.other.name:NAMES[who[c]];
+
+/* ---------- drawing ---------- */
+const root=document.documentElement;
+function render(){
+  const top=opp(bottom),myTurn=!over&&mine[st.turn],ms=myTurn?moves(st,st.turn):[];
+  for(const [c,k] of [[bottom,'B'],[top,'T']]){$('av'+k).innerHTML=AV[who[c]];$('nm'+k).textContent=nameOf(c);
+    $('card'+k).classList.toggle('turn',!over&&st.turn===c);$('cnt'+k).textContent=st.hands[c].length}
+  for(const [c,k] of [[bottom,'B'],[opp(bottom),'T']])$('card'+k).classList.toggle('edit',who[c]==='grown'&&(mode!=='net'||mine[c]));
+  $('cpuThink').hidden=!(mode==='cpu'&&!over&&who[st.turn]==='cpu');
+  const hb=$('handB').getBoundingClientRect().width||innerWidth*.6,k=Math.max(st.hands[bottom].length,7);
+  root.style.setProperty('--th',Math.max(52,Math.min(innerHeight<500?80:124,Math.floor(hb/k*2-12)))+'px');
+  $('handB').innerHTML=handHtml(bottom);$('handT').innerHTML=handHtml(top);
+  $('handT').classList.toggle('down',!(mine[top]||over));
+  // the line on the table, with see-through spots where the picked tile can go
+  const g=sel>=0&&myTurn?st.hands[st.turn][sel]:null,f=g&&st.line.length?fits(st,g):[];
+  const ghost=end=>{const L=place(st.line,g,end),t=end==='L'?L[0]:L[L.length-1];
+    return `<button class="lt ghost${t[0]===t[1]?' dbl':''}${hintM&&hintM.end===end&&hintM.i===sel?' hstar':''}" data-end="${end}" aria-label="Put it here">${tileSvg(t,t[0]===t[1])}</button>`};
+  // the chain, end to end, plus see-through spots where the picked tile can go
+  const items=[];const gt=end=>{const L=place(st.line,g,end);return end==='L'?L[0]:L[L.length-1]};
+  if(f.includes('L'))items.push({t:gt('L'),ghost:'L'});
+  st.line.forEach((t,i)=>items.push({t,nw:st.lastEnd&&((st.lastEnd==='L'&&i===0)||(st.lastEnd==='R'&&i===st.line.length-1))}));
+  if(f.includes('R'))items.push({t:gt('R'),ghost:'R'});
+  if(!items.length){$('line').style.cssText='';$('line').innerHTML=`<div class="empty">${myTurn?'👇':'⏳'}</div>`}
+  else drawSnake(items);
+  const need=myTurn&&!ms.length&&st.bone.length>0;
+  $('bone').classList.toggle('need',need);$('bone').classList.toggle('hl',hintBone&&need);$('boneN').textContent=st.bone.length;$('bone').disabled=!need;
+  const sc=buddyCol();$('hint').hidden=!buddyHere();$('hint').disabled=over||st.turn!==sc||!mine[sc];
+  const rest=!$('hint').disabled&&!hintReady();$('hint').classList.toggle('rest',rest);$('hint').querySelector('.zz').hidden=!rest;
+  $('undo').disabled=!hist.length;
+  $('netSt').hidden=!(mode==='net'&&!NET.ok);if(mode==='net'&&!NET.ok)$('netSt').textContent=NET.role==='guest'?'Lost the other screen… trying again':'Waiting for the other screen…';
+}
+function handHtml(side){const show=mine[side]||over,my=!over&&st.turn===side&&mine[side];
+  return st.hands[side].map((t,i)=>{if(!show)return `<span class="ht back">${backSvg()}</span>`;
+    const can=my&&fits(st,t).length>0,cls=['ht',my?(can?'can':'no'):'',my&&sel===i?'sel':'',my&&hintM&&hintM.i===i?'hl':''];
+    return `<button class="${cls.join(' ')}" data-side="${side}" data-i="${i}">${tileSvg(t,true)}</button>`}).join('')}
+// lay the chain out like a snake: along a row, turn down at the edge with a standing tile, come back the other way.
+// Every tile touches the tile it matches. Doubles stand across the row. u = half a tile.
+function snake(items,Wu){let x=0,Y=1,dir=1,lastDbl=false;const out=[];
+  items.forEach((it,k)=>{const [a,b]=it.t,dbl=a===b,w=dbl?1:2;
+    if(k>0&&!(dir>0?x+w<=Wu:x-w>=0)){ // no room: the turning tile stands under the end of the row
+      const top=lastDbl?Y+1:Y+.5,cx=dir>0?x-1:x;out.push({it,x:cx,y:top,w:1,h:2,d:[a,b]});Y=top+1.5;x=dir>0?x-1:x+1;dir=-dir;lastDbl=false;return}
+    const left=dir>0?x:x-w;
+    out.push(dbl?{it,x:left,y:Y-1,w:1,h:2,d:[a,b]}:{it,x:left,y:Y-.5,w:2,h:1,d:dir>0?[a,b]:[b,a]});
+    x=dir>0?x+w:x-w;lastDbl=dbl});
+  const top=Math.min(...out.map(o=>o.y));out.forEach(o=>o.y-=top);
+  return {out,W:Math.max(...out.map(o=>o.x+o.w)),H:Math.max(...out.map(o=>o.y+o.h))}}
+function drawSnake(items){const tb=$('table'),TW=tb.clientWidth-28,TH=tb.clientHeight-28;let u=70,L;
+  for(;u>=12;u-=2){const Wu=Math.floor(TW/u);if(Wu<5)continue;L=snake(items,Wu);if(L.H*u<=TH)break}
+  const gap=Math.max(1,u*.04),ln=$('line');ln.style.cssText=`position:relative;width:${L.W*u}px;height:${L.H*u}px`;
+  ln.innerHTML=L.out.map(o=>{const it=o.it,cls=['lt',it.ghost?'ghost':'',it.nw?'new':'',it.ghost&&hintM&&hintM.end===it.ghost&&hintM.i===sel?'hstar':''].join(' ');
+    const tag=it.ghost?'button':'span';
+    return `<${tag} class="${cls}"${it.ghost?` data-end="${it.ghost}" aria-label="Put it here"`:''} style="position:absolute;left:${o.x*u+gap}px;top:${o.y*u+gap}px;--w:${o.w*u-2*gap}px;--h:${o.h*u-2*gap}px;--s:${u}px">${tileSvg(o.d,o.h>o.w)}</${tag}>`}).join('')}
+
+/* ---------- playing ---------- */
+function toast(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,1600)}
+// a = {k:'play',i,end} | {k:'draw'} | {k:'pass'}
+function act(a,remote){clearTimeout(passT);hist.push(JSON.stringify(st));const side=st.turn;st=JSON.parse(JSON.stringify(st));
+  if(a.k==='play'){const t=st.hands[side].splice(a.i,1)[0];st.line=place(st.line,t,a.end);st.passes=0;st.miss[side]=[];st.lastEnd=a.end;a.t=t}
+  else{const e=ends(st);if(e)st.miss[side]=[...new Set([...st.miss[side],...e])];if(a.k==='draw')st.hands[side].push(st.bone.pop());else st.passes++}
+  if(a.k!=='draw'){st.turn=opp(side);st.n++}
+  if(a.k==='play'&&!st.hands[side].length)st.win=side;
+  else if(st.passes>=2){const w=dots(st.hands.w),b=dots(st.hands.b);st.win=w<b?'w':b<w?'b':'draw'}
+  sel=-1;hintM=null;hintBone=false;
+  if(mode==='net'&&!remote)send({t:'state',g:pack(),ev:{k:a.k,side}});
+  after(a,side)}
+function after(a,side){
+  if(a.k==='play')sMove();else if(a.k==='draw')sTap();else sNo();
+  if(st.win!=null)over=true;
+  render();saveGame();
+  if(over)return setTimeout(()=>endGame(st.win),600);
+  const mWho=who[side],nWho=who[st.turn];
+  if(a.k==='pass')toast('🙅 Pass!');
+  if(a.k==='play'&&st.hands[side].length===1)toast('☝️ One left!');
+  if(mine[st.turn]&&a.k!=='draw'&&(mode!=='local'||nWho==='buddy'))say(`Your turn${nWho==='buddy'?', Buddy':''}!`);
+  else if(a.k==='draw'&&mWho==='cpu')say('Robo takes a tile.');
+  autoTurn()}
+function autoTurn(){clearTimeout(cpuT);clearTimeout(passT);if(over)return;const s=st.turn;
+  if(mode==='cpu'&&who[s]==='cpu'){render();const ref=st;cpuT=setTimeout(()=>{if(st!==ref||over)return;
+    const m=cpuPick(s);if(m)act(m);else act({k:st.bone.length?'draw':'pass'})},st.bone.length&&!moves(st,s).length?500:900);return}
+  if(mine[s]&&!moves(st,s).length){
+    if(st.bone.length){if(who[s]==='buddy')say('No match. Take a tile from the pile!')}
+    else{const ref=st;passT=setTimeout(()=>{if(st===ref&&!over)act({k:'pass'})},1400)}}}
+function endGame(win){const ww=win==='draw'?null:who[win];
+  if(mode!=='net'||buddyHere()){S.games++;if(ww==='buddy')S.wins++;saveS()}
+  if(ww){sWin();if(ww==='buddy'||mine[win])confetti()}
+  const blocked=st.hands.w.length&&st.hands.b.length;
+  const title=!ww?'A tie! 🤝':ww==='buddy'?'Buddy wins! 🏆':ww==='cpu'?'Robo wins! 🤖':esc(nameOf(win))+' wins! 🤝';
+  say(!ww?"It's a tie! Good game!":ww==='buddy'?'Buddy wins! Hooray!':ww==='cpu'?'Robo wins this time. Good game, Buddy! Try again?':'Good game!');
+  showCard(`<h2>${title}</h2><p>${blocked?`Nobody can play. Fewer dots wins: ${esc(nameOf(bottom))} ${dots(st.hands[bottom])}, ${esc(nameOf(opp(bottom)))} ${dots(st.hands[opp(bottom)])}.`:'All the tiles are played!'}</p><div class="btns"><button class="btn" id="again">Play again</button><button class="btn alt" id="look">Look at the table</button></div>`);
+  $('again').onclick=newGame;$('look').onclick=hideCard}
+function confetti(){const cs=['#ff6b5b','#ffcf1f','#2fbf4a','#5cc8ff','#ff5fb0'];for(let i=0;i<50;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cs[i%5];c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3600)}}
+const showCard=h=>{$('card').innerHTML=h;$('ov').hidden=false};
+const hideCard=()=>{$('ov').hidden=true};
+function wait(){const now=Date.now();if(now-waitSaid>3000){waitSaid=now;say(who[st.turn]==='cpu'?'Robo is thinking…':`Wait for ${nameOf(st.turn)}!`)}}
+// tapping a tile in a hand
+$('app').addEventListener('pointerdown',e=>{const b=e.target.closest('.ht[data-i]');if(!b)return;e.preventDefault();A();if(over)return;
+  const side=b.dataset.side,i=+b.dataset.i;if(side!==st.turn||!mine[side]){wait();return}
+  const t=st.hands[side][i],f=fits(st,t);
+  if(!f.length){sNo();b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);return}
+  const e2=ends(st);if(!st.line.length||f.length===1||e2[0]===e2[1]){act({k:'play',i,end:f[f.length-1]});return}
+  if(hintM&&hintM.i===i){act({k:'play',i,end:hintM.end});return} // the hinted tile goes straight to the star
+  sel=i;sTap();render()});
+$('line').addEventListener('pointerdown',e=>{const b=e.target.closest('.ghost');if(!b||sel<0)return;e.preventDefault();A();act({k:'play',i:sel,end:b.dataset.end})});
+$('bone').onclick=()=>{A();const s=st.turn;if(over||!mine[s])return;if(moves(st,s).length){sNo();return}if(st.bone.length)act({k:'draw'})};
+
+/* ---------- starting games ---------- */
+function setup(m,o){mode=m;clearTimeout(cpuT);
+  if(m==='local'){who={[o.col]:'buddy',[opp(o.col)]:'grown'};mine={w:true,b:true};bottom=o.col}
+  else if(m==='cpu'){lvl=o.lvl;who={[o.col]:'buddy',[opp(o.col)]:'cpu'};mine={[o.col]:true,[opp(o.col)]:false};bottom=o.col}
+  else{who={[o.col]:S.me,[opp(o.col)]:(NET.other&&NET.other.who)||'grown'};mine={[o.col]:true,[opp(o.col)]:false};bottom=o.col}}
+function fresh(){hintAt=null;hintBone=false;st=newDeal();hist=[];sel=-1;hintM=null;over=false}
+function menu(){A();
+  showCard(`<h2>Dominoes! How do we play?</h2><div class="modes">
+    <button id="mLocal"><svg viewBox="0 0 120 80"><rect x="22" y="6" width="76" height="68" rx="10" fill="#2b2340"/><rect x="28" y="12" width="64" height="56" rx="4" fill="#2f8f5b"/><g transform="translate(30 22) scale(.5)">${AV.buddy.replace(/<\/?svg[^>]*>/g,'')}</g><g transform="translate(60 22) scale(.5)">${AV.grown.replace(/<\/?svg[^>]*>/g,'')}</g></svg>Together here</button>
+    <button id="mNet"><svg viewBox="0 0 120 80"><rect x="4" y="14" width="62" height="40" rx="5" fill="#2b2340"/><rect x="9" y="19" width="52" height="30" rx="2" fill="#8fdcff"/><path d="M0 58 H70 L64 66 H6Z" fill="#9aa3ad"/><rect x="76" y="10" width="40" height="58" rx="7" fill="#2b2340"/><rect x="81" y="15" width="30" height="48" rx="3" fill="#8fdcff"/><g transform="translate(86 27) scale(.34)">${AV.buddy.replace(/<\/?svg[^>]*>/g,'')}</g><g transform="translate(25 24) scale(.34)">${AV.grown.replace(/<\/?svg[^>]*>/g,'')}</g></svg>Two screens</button>
+    <button id="mCpu"><svg viewBox="0 0 120 80"><g transform="translate(30 10) scale(1)">${AV.cpu.replace(/<\/?svg[^>]*>/g,'')}</g></svg>Play Robo</button></div>
+    ${resumeG?`<div class="btns"><button class="btn alt" id="mResume">↩ Keep playing the last game</button></div>`:''}
+    <p style="margin:10px 0 0"><button id="mName" style="font-size:19px;font-weight:800;color:#5c8fd6">✏️ ${esc(NAMES.grown)}</button></p>`);
+  $('mName').onclick=()=>editGrown(menu);
+  if(resumeG)$('mResume').onclick=()=>{A();const g=resumeG;resumeG=null;({mode,lvl,bottom,who,mine}=g);applyG(g);hintAt=g.hintAt??null;hideCard();render();autoTurn()};
+  say('How do you want to play? Together here, on two screens, or against Robo the robot?');
+  $('mLocal').onclick=()=>{if(NET.role)netStop();pickColor(col=>{setup('local',{col});start()})};
+  $('mNet').onclick=()=>{A();lobby(NET.ok||NET.role?'room':'choose')};
+  $('mCpu').onclick=()=>{if(NET.role)netStop();pickLevel()}}
+function pickLevel(){showCard(`<h2>How strong is Robo?</h2><div class="pickc">${LVLS.map(([e,n],i)=>`<button data-l="${i}"><span style="font-size:64px;line-height:1">${e}</span><span>${n}</span></button>`).join('')}</div>`);
+  say('How strong is Robo? Easy, medium, or hard?');
+  $('card').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;pickColor(col=>{setup('cpu',{col,lvl:l});start()},'cpu')})}
+// who goes first: the player on this screen (seat w) or the other one
+function pickColor(cb,other='grown',q='Who goes first?'){A();const me=mode==='net'||other==='net'?S.me:'buddy',ot=other==='net'?((NET.other&&NET.other.who)||'grown'):other;
+  showCard(`<h2>${q}</h2><div class="pickc"><button id="pw">${AV[me]}<span>${esc(NAMES[me])}</span></button><button id="pb">${AV[ot]}<span>${other==='net'&&NET.other?esc(NET.other.name):esc(NAMES[ot])}</span></button></div>`);
+  say(q);$('pw').onclick=()=>cb('w');$('pb').onclick=()=>cb('b')}
+function start(){A();resumeG=null;fresh();hideCard();render();saveGame();
+  say(mine[st.turn]&&who[st.turn]==='buddy'?'Buddy goes first! Pick any tile.':who[st.turn]==='cpu'?'Robo goes first!':'Your turn first!');
+  autoTurn()}
+function newGame(){if(mode==='net'&&NET.ok){if(NET.role==='host')pickNetColor();else{send({t:'again'});showCard('<h2>New game</h2><p>Waiting for the other screen…</p><div class="btns"><button class="btn alt" id="nmenu">Other games</button></div>');$('nmenu').onclick=()=>{netStop();menu()}}}else menu()}
+function pickNetColor(){pickColor(col=>{setup('net',{col});fresh();hideCard();render();send({t:'start',hostCol:col,g:pack()});start2()},'net')}
+function start2(){render();autoTurn()}
+
+// the hint can be used every second turn: after using it, it rests for Buddy's next turn
+function hintReady(){const n=st.n;return hintAt==null||n===hintAt||n<hintAt||n>=hintAt+4}
+$('hint').onclick=()=>{const sc=buddyCol();if(over||st.turn!==sc||!mine[sc])return;A();
+  if(!hintReady()){say('The light bulb is sleeping this turn. You can do it, Buddy! It wakes up next turn.');return}
+  hintAt=st.n;saveGame();const m=smart(st,sc);
+  if(m){hintM=m;sel=m.i;say('Try this tile! Put it on the star.')}else if(st.bone.length){hintBone=true;say('No match. Take a tile from the pile!')}
+  render()};
+$('undo').onclick=()=>{if(!hist.length)return;clearTimeout(cpuT);clearTimeout(passT);
+  const back=()=>{st=JSON.parse(hist.pop())};back();
+  if(mode==='cpu')while(hist.length&&who[st.turn]==='cpu')back(); // take back Robo's turn too
+  over=st.win!=null;sel=-1;hintM=null;hintBone=false;hideCard();render();saveGame();
+  if(mode==='net')send({t:'state',g:pack(),ev:null});autoTurn()};
+$('newg').onclick=newGame;
+for(const id of ['cardT','cardB'])$(id).addEventListener('click',e=>{if(e.currentTarget.classList.contains('edit')&&$('ov').hidden)editGrown()});
+addEventListener('resize',()=>st&&render());
+
+/* ---------- two screens (PeerJS, same room-with-animals idea as Munchy's Maze) ---------- */
+const ANIMALS=['🐮','🐸','🦆','🐷','🐵','🐶','🐱','🐰'],ANAMES=['cow','frog','duck','pig','monkey','dog','cat','bunny'],PFX='kidsportal-dominoes-';
+let NET={view:null,role:null,peer:null,conn:null,code:null,typed:[],ok:false,other:null,status:''};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function send(m){if(NET.conn&&NET.conn.open)try{NET.conn.send(m)}catch(e){}}
+function loadPeer(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='../wheelie-race/peerjs.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const XSVG='<svg viewBox="0 0 40 40"><path d="M11 11L29 29M29 11L11 29" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
+function lobby(v){NET.view=v;$('lob').hidden=false;refreshLobby()}
+function refreshLobby(){if(!NET.view)return;const L=$('lobC');
+  const whoPick=`<p class="st" style="margin-top:8px">Who plays on this screen?</p><div class="whop">${['buddy','grown'].map(k=>`<button data-w="${k}" class="${S.me===k?'on':''}">${AV[k]}<span>${esc(NAMES[k])}</span></button>`).join('')}</div>`;
+  let h=`<button class="x" id="lx" aria-label="Close">${XSVG}</button>`;
+  if(NET.view==='choose')h+=`<h2>Two screens</h2>${whoPick}<div class="big"><button id="lh"><svg viewBox="0 0 120 90"><rect x="18" y="8" width="84" height="56" rx="6" fill="#2b2340"/><rect x="24" y="14" width="72" height="44" rx="3" fill="#8fdcff"/><path d="M4 70 H116 L108 82 H12Z" fill="#9aa3ad"/></svg>Make a room</button><button id="lj"><svg viewBox="0 0 120 90"><rect x="22" y="4" width="76" height="82" rx="10" fill="#2b2340"/><rect x="28" y="10" width="64" height="70" rx="4" fill="#8fdcff"/></svg>Join a room</button></div><p class="st">One screen makes a room. The other screen joins it.</p>`;
+  else{if(NET.role==='host')h+=`<h2>Your room</h2>${NET.ok?'':whoPick}<p class="st">Tap these animals on the other screen:</p><div class="code">${NET.code?NET.code.map(i=>`<span aria-label="${ANAMES[i]}">${ANIMALS[i]}</span>`).join(''):'<span></span><span></span><span></span>'}</div>`;
+    else h+=`<h2>Join a room</h2>${NET.ok?'':whoPick}<div class="code">${[0,1,2].map(k=>`<span>${NET.typed[k]!=null?ANIMALS[NET.typed[k]]:''}</span>`).join('')}</div>${NET.ok||NET.typed.length>=3?'':`<div class="zoo">${ANIMALS.map((a,i)=>`<button data-a="${i}" aria-label="${ANAMES[i]}">${a}</button>`).join('')}</div>`}`;
+    h+=`<p class="st" aria-live="polite">${esc(NET.status||'')}</p><div class="btns">${NET.ok&&NET.role==='host'?`<button class="btn" id="lgo">Start</button>`:''}${NET.ok&&mode==='net'?`<button class="btn" id="lback">Back to the game</button>`:''}<button class="btn alt" id="lstop">${NET.ok?'Stop two screens':'Back'}</button></div>`}
+  L.innerHTML=h;
+  $('lx').onclick=()=>{$('lob').hidden=true;NET.view=null};
+  L.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.me=b.dataset.w;saveS();sTap();say(NAMES[S.me]);refreshLobby()});
+  if($('lh'))$('lh').onclick=()=>{A();netHost()};
+  if($('lj'))$('lj').onclick=()=>{A();NET.role='guest';NET.typed=[];NET.status='';lobby('room');say('Tap the animals you see on the other screen!')};
+  if($('lgo'))$('lgo').onclick=()=>{$('lob').hidden=true;NET.view=null;pickNetColor()};
+  if($('lback'))$('lback').onclick=()=>{$('lob').hidden=true;NET.view=null};
+  if($('lstop'))$('lstop').onclick=()=>{netStop();lobby('choose')};
+  L.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{A();const i=+b.dataset.a;NET.typed.push(i);sTap();say(ANAMES[i]);if(NET.typed.length>=3){NET.code=NET.typed.slice(0,3);netJoin()}else refreshLobby()})}
+function netStop(){clearInterval(NET.rt);clearTimeout(NET.jt);const c=NET.conn,p=NET.peer;NET.conn=null;NET.peer=null;try{c&&c.close()}catch(e){}try{p&&p.destroy()}catch(e){}
+  NET={view:NET.view,role:null,peer:null,conn:null,code:null,typed:[],ok:false,other:null,status:''};if(mode==='net'){mode='local';mine={w:true,b:true}}}
+async function netHost(){netStop();NET.role='host';NET.status='Making a room…';lobby('room');
+  try{await loadPeer()}catch(e){NET.status='Could not load. Is the internet on?';refreshLobby();return}
+  const open=()=>{NET.code=[0,0,0].map(()=>Math.floor(Math.random()*8));const p=new Peer(PFX+NET.code.join(''));NET.peer=p;
+    p.on('open',()=>{if(NET.peer!==p)return;NET.status='Waiting for the other screen…';refreshLobby();say('Tap '+NET.code.map(i=>'the '+ANAMES[i]).join(', ')+' on the other screen.')});
+    p.on('connection',c=>{if(NET.peer===p)attach(c)});
+    p.on('disconnected',()=>{if(NET.peer===p&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1500)});
+    p.on('error',e=>{if(NET.peer!==p)return;if(e.type==='unavailable-id'){p.destroy();open()}else if(!NET.ok){NET.status='Could not reach the room server. Try again.';refreshLobby()}})};
+  open()}
+async function netJoin(){NET.status='Looking for the room…';refreshLobby();
+  try{await loadPeer()}catch(e){NET.status='Could not load. Is the internet on?';NET.typed=[];refreshLobby();return}
+  if(!NET.peer||NET.peer.destroyed){const p=new Peer();NET.peer=p;
+    p.on('error',e=>{if(NET.peer!==p)return;if(e.type==='peer-unavailable'){if(!NET.again)joinFail()}else if(!NET.ok&&!NET.again){NET.status='Could not reach the room server. Try again.';NET.typed=[];refreshLobby()}});
+    p.on('disconnected',()=>{if(NET.peer===p&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1500)})}
+  const p=NET.peer,go=()=>{if(NET.peer!==p)return;attach(p.connect(PFX+NET.code.join(''),{reliable:true}));clearTimeout(NET.jt);NET.jt=setTimeout(()=>{if(!NET.ok&&!NET.again)joinFail()},10000)};
+  p.open?go():p.once('open',go)}
+function joinFail(){if(NET.ok)return;NET.typed=[];NET.status='No room with those animals. Try again!';sNo();say('Hmm, no room with those animals. Try again!');refreshLobby()}
+function attach(c){const old=NET.conn;NET.conn=c;if(old&&old!==c)try{old.close()}catch(e){}
+  c.on('open',()=>{if(NET.conn!==c)return;NET.ok=true;NET.again=false;clearTimeout(NET.jt);clearInterval(NET.rt);NET.status='Connected!';send({t:'hi',who:S.me,name:NAMES[S.me]});refreshLobby();if(mode==='net')render()});
+  c.on('data',m=>{if(NET.conn===c)onMsg(m)});
+  c.on('close',()=>{if(NET.conn!==c)return;NET.conn=null;NET.ok=false;lost()});
+  c.on('error',()=>{})}
+function lost(){if(mode==='net'){render();say('Oops, we lost the other screen.')}
+  NET.status=NET.role==='host'?'Waiting for the other screen…':'Lost the room. Trying again…';refreshLobby();
+  if(NET.role==='guest'&&NET.code){NET.again=true;clearInterval(NET.rt);NET.rt=setInterval(()=>{if(NET.ok){clearInterval(NET.rt);return}netJoin()},4000)}}
+function applyG(g){st=g.st;hist=g.hist;over=g.over;sel=-1;hintM=null;hintBone=false}
+function onMsg(m){if(!m||!m.t)return;
+  if(m.t==='hi'){const first=!NET.other;NET.other={who:m.who==='buddy'?'buddy':'grown',name:String(m.name||'Friend').slice(0,12)};
+    if(first)say(NET.other.name+' is here!'+(NET.role==='host'?' Tap start!':' Waiting for the other screen to start.'));
+    NET.status=NET.other.name+' is here!';refreshLobby();
+    // the room maker re-sends the game if the other screen joins again in the middle
+    if(NET.role==='host'&&mode==='net'&&st)send({t:'start',hostCol:bottom,g:pack(),resume:1});
+    if(mode==='net'){who[opp(bottom)]=NET.other.who;render()}}
+  else if(m.t==='start'){setup('net',{col:opp(m.hostCol)});applyG(m.g);$('lob').hidden=true;NET.view=null;hideCard();render();
+    if(!m.resume){hintAt=null;say(bottom==='w'?'You go first! Pick any tile.':'The other screen goes first!')}autoTurn()}
+  else if(m.t==='state'){applyG(m.g);
+    if(m.ev)after({k:m.ev.k},m.ev.side);else{hideCard();render();autoTurn()}}
+  else if(m.t==='again'&&NET.role==='host')pickNetColor()}
+
+/* ---------- open ---------- */
+// on entry always ask how to play; an unfinished game can still be picked up with "Keep playing"
+let resumeG=null;try{const g=JSON.parse(localStorage.getItem('dominopals-game'));if(g&&g.st&&!g.over&&g.mode!=='net')resumeG=g}catch(e){}
+fresh();render();menu();
+</script>
+</body>
+</html>

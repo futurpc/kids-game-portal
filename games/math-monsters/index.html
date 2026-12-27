@@ -138,6 +138,8 @@ button:focus-visible,a:focus-visible{outline:4px solid var(--coral);outline-offs
 }
 @media (prefers-reduced-motion:reduce){.bal{animation-duration:30s}.mon.jump,.die.roll{animation:none}}
 </style>
+<script>if(localStorage.getItem('portalVoice')!=='on')document.documentElement.classList.add('novoice')</script>
+<style>.novoice .spk{display:none!important}</style>
 </head>
 <body>
 <section class="scr" id="home">
@@ -168,7 +170,7 @@ const SND={pop:()=>tone(500,0,.12,'sine',.2,1000),yes:()=>[660,880,1175].forEach
  munch:()=>{tone(180,0,.08,'square',.08,120);tone(160,.12,.08,'square',.08,110)},boing:()=>tone(200,0,.3,'sine',.18,600),tada:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.35,'triangle',.18)),
  hop:()=>tone(400,0,.12,'sine',.15,800),dice:()=>{for(let i=0;i<6;i++)tone(300+rnd(500),i*.06,.05,'square',.05)},fly:()=>tone(900,0,.5,'sine',.1,1600)};
 let voices=[];const pickV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};pickV();try{speechSynthesis.onvoiceschanged=pickV}catch(e){}
-function say(t,o={}){return new Promise(res=>{try{if(!o.queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=o.rate||.92;u.pitch=1.25;const v=voices.find(v=>/en[-_](US|GB)/i.test(v.lang)&&/female|samantha|karen|google us/i.test(v.name))||voices.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,600+t.length*85);speechSynthesis.speak(u)}catch(e){res()}})}
+function say(t,o={}){if(localStorage.getItem('portalVoice')!=='on')return Promise.resolve();return new Promise(res=>{try{if(!o.queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=o.rate||.92;u.pitch=1.25;const v=voices.find(v=>/en[-_](US|GB)/i.test(v.lang)&&/female|samantha|karen|google us/i.test(v.name))||voices.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,600+t.length*85);speechSynthesis.speak(u)}catch(e){res()}})}
 function confetti(){const cs=['#ff6b5b','#ffcf1f','#2fbf4a','#5cc8ff','#ff5fb0','#2ec4b6'];for(let i=0;i<34;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'%';c.style.background=cs[i%cs.length];c.style.animationDelay=Math.random()*.4+'s';c.style.borderRadius=i%3?'3px':'50%';document.body.appendChild(c);setTimeout(()=>c.remove(),2300)}}
 
 // ---------- pictures ----------

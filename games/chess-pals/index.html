@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chess Pals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly coach; every piece says its name; Buddy never has to read
+   IDEA: a sunny garden board where little pieces with faces take turns; a lightbulb shows Buddy a good move
+   PICTURE: big green-and-cream board, chunky pieces with dot eyes, Buddy's side at the bottom with a glowing hint bulb
+   COLOUR and TYPE: grass green, cream, sunshine yellow; Baloo 2 rounded
+   LAYOUT: board as big as the screen allows; the grown-up's card on top (or right), Buddy's card at the bottom */
+:root{--ink:#2b2340;--light:#fff4d6;--dark:#7cc46a;--sun:#ffcf1f;--grn:#2fbf4a;--coral:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#cfeeff;color:var(--ink);font:600 18px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+.app{position:fixed;inset:0;display:flex;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));align-items:center;justify-content:center}
+.side{display:flex;flex-direction:column;gap:10px;justify-content:space-between;align-self:stretch;width:270px;flex:none}
+@media (orientation:portrait),(max-aspect-ratio:5/4){.app{flex-direction:column}.side{display:contents}.top-row{order:0}.bwrap{order:1}.bot-row{order:2}}
+.ib{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.12);flex:none;padding:0;text-decoration:none}
+.ib svg{width:30px;height:30px}
+.tools{display:flex;gap:10px;align-items:center}
+.pcard{background:#fff;border-radius:24px;padding:10px 12px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:flex;align-items:center;gap:10px;border:4px solid transparent;transition:border-color .2s;width:100%}
+.pcard.turn{border-color:var(--sun);box-shadow:0 6px 0 rgba(0,0,0,.12),0 0 0 6px rgba(255,207,31,.35)}
+.top-row .pcard,.bot-row .pcard{flex:1;width:auto}
+.pcard .av{width:54px;height:54px;flex:none}
+.pcard .nm{font-size:22px;font-weight:800;line-height:1}
+.pcard .cap{display:flex;flex-wrap:wrap;gap:0;margin-top:2px;min-height:22px}
+.pcard .cap svg{width:22px;height:22px;margin-right:-4px}
+.pcard .info{flex:1}
+.hint{width:74px;height:74px;border-radius:50%;background:var(--sun);box-shadow:0 6px 0 #c9a400;display:grid;place-items:center;flex:none}
+.hint svg{width:48px;height:48px}
+.hint:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a400}
+.hint.think{animation:think .6s ease-in-out infinite}@keyframes think{50%{transform:scale(1.1)}}
+.hint[disabled]{opacity:.35;box-shadow:0 6px 0 #c9a400}
+.hint{position:relative}.hint.rest{background:#d9d3e6;box-shadow:0 6px 0 #aaa2bd}
+.hint .zz{position:absolute;right:-6px;top:-10px;font-size:28px;line-height:1}
+.top-row,.bot-row{display:flex;gap:10px;align-items:center;width:var(--bs)}
+@media not ((orientation:portrait) or (max-aspect-ratio:5/4)){.top-row,.bot-row{width:100%;flex-direction:column;align-items:stretch}.top-row .tools{order:-1}}
+.board{position:relative;width:var(--bs);height:var(--bs);border-radius:18px;overflow:hidden;box-shadow:0 8px 0 #4e8a40,0 0 0 8px #5ea64c;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);flex:none}
+.sq{position:relative;display:grid;place-items:center}
+.sq.l{background:var(--light)}.sq.d{background:var(--dark)}
+.sq.last::before{content:"";position:absolute;inset:0;background:rgba(255,207,31,.45)}
+.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(47,155,255,.45)}
+.sq.chk::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,60,60,.85),rgba(255,60,60,0) 70%)}
+.sq svg.pc{position:relative;width:90%;height:90%;z-index:1;pointer-events:none}
+.sq svg.pc.moved{animation:land .3s ease-out}
+@keyframes land{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+.dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(43,35,64,.28);z-index:2;pointer-events:none}
+.ring{position:absolute;inset:6%;border-radius:50%;border:6px solid rgba(255,80,80,.7);z-index:2;pointer-events:none}
+.sq.hf::after,.sq.ht::after{content:"";position:absolute;inset:3px;border-radius:12px;border:6px solid var(--sun);z-index:3;animation:hp .9s ease-in-out infinite;pointer-events:none}
+.star{position:absolute;width:60%;height:60%;z-index:3;pointer-events:none;animation:hp .9s ease-in-out infinite}
+@keyframes hp{50%{transform:scale(1.08);opacity:.75}}
+.coord{position:absolute;font-size:11px;font-weight:800;opacity:.45;left:3px;top:0;pointer-events:none}
+.pcard .av svg{width:54px;height:54px;display:block}
+.pcard .think{font-size:34px;animation:hp .8s ease-in-out infinite}
+.bwrap{position:relative;order:1}
+.netst{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(43,35,64,.85);color:#fff;font-size:22px;font-weight:800;padding:10px 20px;border-radius:18px;z-index:5;text-align:center}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 4px}
+.modes button{background:#f3f0fa;border-radius:22px;padding:10px 6px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:20px;font-weight:800;line-height:1.1}
+.modes svg{width:100%;max-width:130px;height:auto}
+.card.lob{max-width:640px;position:relative}
+.lob .big{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+.lob .big button{border-radius:24px;background:#eef6ff;padding:14px 8px;font-size:24px;font-weight:800;display:grid;justify-items:center;gap:4px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.lob .big svg{width:110px}
+.lob .code{display:flex;gap:12px;justify-content:center;margin:8px 0}
+.lob .code span{width:76px;height:76px;border-radius:18px;background:#f3f0fa;display:grid;place-items:center;font-size:50px;border:3px dashed #cfc8e0}
+.lob .zoo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.lob .zoo button{font-size:46px;background:#fff6dc;border-radius:18px;padding:6px 0;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+.lob .st{font-size:20px;font-weight:800;min-height:28px;margin:4px 0}
+.lob .x{position:absolute;top:12px;right:12px;width:48px;height:48px;border-radius:50%;background:#eef1f6;display:grid;place-items:center}
+.lob .x svg{width:28px;height:28px}
+.whop{display:flex;gap:12px;justify-content:center}
+.whop button{display:flex;align-items:center;gap:8px;background:#f3f0fa;border-radius:999px;padding:6px 18px 6px 6px;font-size:22px;font-weight:800;border:4px solid transparent}
+.whop button.on{border-color:var(--grn);background:#e6f9ea}
+.whop svg{width:48px;height:48px}
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(30,40,80,.45);display:grid;place-items:center;z-index:10;padding:16px}
+.card{background:#fff;border-radius:32px;padding:22px 26px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.18);max-width:560px;width:100%}
+.card h2{margin:0 0 6px;font-size:40px;line-height:1.1}
+.card p{margin:0 0 12px;font-size:20px}
+.pickc{display:flex;gap:16px;justify-content:center;margin:10px 0}
+.pickc button{background:#f3f0fa;border-radius:24px;padding:12px 16px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:22px;font-weight:800}
+.pickc button svg{width:96px;height:96px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.btn{background:var(--grn);color:#fff;font-size:26px;font-weight:800;border-radius:999px;padding:6px 26px;min-height:64px;box-shadow:0 6px 0 #1c8a33}
+.btn.alt{background:#5c8fd6;box-shadow:0 6px 0 #3d6aa8}
+.conf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:11;animation:fall 2.6s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.sq.hf::after,.sq.ht::after,.star,svg.pc.moved{animation:none}}
+.pcard.edit{cursor:pointer}.pcard.edit .nm::after{content:" ✏️";font-size:.8em}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="side">
+    <div class="top-row">
+      <div class="tools">
+        <a class="ib" href="../../" aria-label="Back to Kids' Game Portal"><svg viewBox="0 0 40 40"><path d="M6 20L20 7l14 13" stroke="#ff5a36" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 18v15h20V18" fill="#ffcf1f"/></svg></a>
+        <button class="ib" id="undo" aria-label="Take back the last move"><svg viewBox="0 0 40 40"><path d="M14 12 L6 20 L14 28" stroke="#2b2340" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 20 H24 a9 9 0 0 1 0 18 H18" stroke="#2b2340" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg></button>
+        <button class="ib" id="newg" aria-label="New game"><svg viewBox="0 0 40 40"><path d="M30 12a12 12 0 1 0 3 10" stroke="#2b2340" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M34 4v11H23z" fill="#2b2340"/></svg></button>
+      </div>
+      <div class="pcard" id="cardT"><span class="av" id="avT"></span><div class="info"><div class="nm" id="nmT"></div><div class="cap" id="capT"></div></div><span class="think" id="cpuThink" hidden>🤔</span></div>
+    </div>
+    <div class="bot-row">
+      <div class="pcard" id="cardB"><span class="av" id="avB"></span><div class="info"><div class="nm" id="nmB"></div><div class="cap" id="capB"></div></div></div>
+      <button class="hint" id="hint" aria-label="Show Buddy a good move"><span class="zz" hidden>💤</span><svg viewBox="0 0 48 48"><path d="M24 5a14 14 0 0 0-8 25.5V36h16v-5.5A14 14 0 0 0 24 5Z" fill="#fff"/><rect x="17" y="38" width="14" height="4" rx="2" fill="#fff"/><path d="M19 20 L24 27 L29 20" stroke="#c9a400" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+  <div class="bwrap"><div class="board" id="board"></div><div class="netst" id="netSt" hidden></div></div>
+</div>
+<div class="ov" id="ov" hidden><div class="card" id="card"></div></div>
+<div class="ov" id="lob" hidden style="z-index:12"><div class="card lob" id="lobC"></div></div>
+
+<script>
+/* ---------- sound and voice ---------- */
+let ac;const A=()=>{if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac};
+function tone(f,t0,d,type='sine',vol=.15,f2){const a=A();if(!a)return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(vol,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d+.05)}
+const sMove=()=>tone(520,0,.09,'triangle',.12,420),sCap=()=>{tone(300,0,.12,'square',.08,150);tone(900,.05,.12,'triangle',.1)},sChk=()=>{tone(880,0,.12,'square',.07);tone(880,.18,.12,'square',.07)},sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'triangle',.13)),sTap=()=>tone(700,0,.05,'sine',.06);
+let voices=[];const lv=()=>{voices=speechSynthesis.getVoices()};try{lv();speechSynthesis.onvoiceschanged=lv}catch(e){}
+function say(t){if(localStorage.getItem('portalVoice')!=='on')return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.92;u.pitch=1.2;const v=voices.find(v=>/en[-_](US|GB)/i.test(v.lang)&&/female|samantha|karen|google us/i.test(v.name))||voices.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const $=id=>document.getElementById(id);
+
+/* ---------- chess rules ---------- */
+// board: 64 squares, index = row*8+col, row 0 is the black back rank. Uppercase = white.
+const START='rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR';
+const newState=()=>({b:START.split('').map(c=>c==='.'?null:c),turn:'w',cr:{K:1,Q:1,k:1,q:1},ep:-1,half:0});
+const colOf=p=>p?(p===p.toUpperCase()?'w':'b'):null;
+const ND=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KD=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],BD=[[-1,-1],[-1,1],[1,-1],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]];
+const on=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+function attacked(b,sq,by){const r=sq>>3,c=sq&7,W=by==='w';
+  const pr=W?r+1:r-1;for(const dc of [-1,1])if(on(pr,c+dc)&&b[pr*8+c+dc]===(W?'P':'p'))return true;
+  for(const [dr,dc] of ND)if(on(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===(W?'N':'n'))return true;
+  for(const [dr,dc] of KD)if(on(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===(W?'K':'k'))return true;
+  for(const [ds,pcs] of [[BD,W?'BQ':'bq'],[RD,W?'RQ':'rq']])for(const [dr,dc] of ds){let rr=r+dr,cc=c+dc;
+    while(on(rr,cc)){const p=b[rr*8+cc];if(p){if(pcs.includes(p))return true;break}rr+=dr;cc+=dc}}
+  return false}
+const kingSq=(b,col)=>b.indexOf(col==='w'?'K':'k');
+const inCheck=st=>attacked(st.b,kingSq(st.b,st.turn),st.turn==='w'?'b':'w');
+function pseudo(st){const b=st.b,me=st.turn,W=me==='w',out=[],opp=W?'b':'w';
+  for(let s=0;s<64;s++){const p=b[s];if(!p||colOf(p)!==me)continue;const r=s>>3,c=s&7,t=p.toLowerCase();
+    const add=(to,extra)=>out.push(Object.assign({from:s,to,p,cap:b[to]},extra||{}));
+    if(t==='p'){const d=W?-1:1,r1=r+d,promo=W?0:7;
+      if(on(r1,c)&&!b[r1*8+c]){add(r1*8+c,r1===promo?{promo:W?'Q':'q'}:null);if(r===(W?6:1)&&!b[(r+2*d)*8+c])add((r+2*d)*8+c,{dbl:1})}
+      for(const dc of [-1,1]){if(!on(r1,c+dc))continue;const to=r1*8+c+dc;
+        if(b[to]&&colOf(b[to])===opp)add(to,r1===promo?{promo:W?'Q':'q'}:null);else if(to===st.ep)add(to,{epc:r*8+c+dc,cap:W?'p':'P'})}}
+    else if(t==='n'||t==='k'){for(const [dr,dc] of t==='n'?ND:KD){if(!on(r+dr,c+dc))continue;const to=(r+dr)*8+c+dc;if(!b[to]||colOf(b[to])===opp)add(to)}
+      if(t==='k'){const home=W?60:4,K=W?'K':'k',Q=W?'Q':'q',R=W?'R':'r';
+        if(s===home&&!attacked(b,home,opp)){
+          if(st.cr[K]&&!b[home+1]&&!b[home+2]&&b[home+3]===R&&!attacked(b,home+1,opp)&&!attacked(b,home+2,opp))add(home+2,{castle:'k'});
+          if(st.cr[Q]&&!b[home-1]&&!b[home-2]&&!b[home-3]&&b[home-4]===R&&!attacked(b,home-1,opp)&&!attacked(b,home-2,opp))add(home-2,{castle:'q'})}}}
+    else{const ds=t==='b'?BD:t==='r'?RD:KD;for(const [dr,dc] of ds){let rr=r+dr,cc=c+dc;
+      while(on(rr,cc)){const to=rr*8+cc;if(b[to]){if(colOf(b[to])===opp)add(to);break}add(to);rr+=dr;cc+=dc}}}}
+  return out}
+function make(st,m){const b=st.b.slice(),cr=Object.assign({},st.cr);
+  b[m.to]=m.promo||m.p;b[m.from]=null;if(m.epc!=null)b[m.epc]=null;
+  if(m.castle){const home=m.from;if(m.castle==='k'){b[home+1]=b[home+3];b[home+3]=null}else{b[home-1]=b[home-4];b[home-4]=null}}
+  if(m.p==='K'){cr.K=cr.Q=0}if(m.p==='k'){cr.k=cr.q=0}
+  for(const [sq,k] of [[63,'K'],[56,'Q'],[7,'k'],[0,'q']])if(m.from===sq||m.to===sq)cr[k]=0;
+  return {b,turn:st.turn==='w'?'b':'w',cr,ep:m.dbl?(m.from+m.to)/2:-1,half:(m.cap||m.p.toLowerCase()==='p')?0:st.half+1}}
+function legal(st){return pseudo(st).filter(m=>{const n=make(st,m);return !attacked(n.b,kingSq(n.b,st.turn),n.turn)})}
+
+/* ---------- little brain for hints ---------- */
+const VAL={p:100,n:320,b:330,r:500,q:900,k:0};
+function evalW(b){let s=0,queens=0;for(const p of b)if(p==='q'||p==='Q')queens++;const mid=queens>0;
+  for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const t=p.toLowerCase(),W=p!==t,r=i>>3,c=i&7,adv=W?6-r:r-1,back=W?r===7:r===0;
+  let v=VAL[t];const cen=(3.5-Math.abs(r-3.5))+(3.5-Math.abs(c-3.5));
+  if(t==='p'){v+=(c>=2&&c<=5)?adv*9+(c===3||c===4?cen*3:0):adv*3;if(mid&&c>=5&&adv>0)v-=8; // keep the castle pawns home
+    if(adv>=4)v+=adv*6}
+  else if(t==='n'){v+=(3.5-Math.abs(r-3.5))*8+(3.5-Math.abs(c-3.5))*4;if(back)v-=18}
+  else if(t==='b'){v+=cen*3;if(back)v-=16;if(r>=1&&r<=6&&b[i+(W?8:-8)]&&b[i+(W?8:-8)].toLowerCase()==='p'&&colOf(b[i+(W?8:-8)])===colOf(p))v-=12} // don't block your own pawns
+  else if(t==='r'){if((W&&r===1)||(!W&&r===6))v+=15}
+  else if(t==='q'){v+=cen*1.5;if(mid&&!back&&adv>=0&&b.filter((x,k)=>x&&x.toLowerCase()!=='p'&&x!==p&&colOf(x)===colOf(p)&&((W&&k>>3===7)||(!W&&k>>3===0))).length>=4)v-=20} // no early queen trips
+  else if(t==='k'){if(mid){if(back&&(c<=2||c>=6))v+=30;else if(!back)v-=35}else v+=cen*6}
+  s+=W?v:-v}return s}
+const order=ms=>ms.sort((a,b)=>((b.cap?VAL[b.cap.toLowerCase()]*10-VAL[b.p.toLowerCase()]:0)+(b.promo?800:0))-((a.cap?VAL[a.cap.toLowerCase()]*10-VAL[a.p.toLowerCase()]:0)+(a.promo?800:0)));
+let nodes=0;
+function qs(st,a,bt,d){nodes++;const sp=(st.turn==='w'?1:-1)*evalW(st.b);if(sp>=bt)return sp;if(sp>a)a=sp;if(d<=0)return a;
+  for(const m of order(legal(st).filter(m=>m.cap||m.promo))){const v=-qs(make(st,m),-bt,-a,d-1);if(v>=bt)return v;if(v>a)a=v}return a}
+let deadline=Infinity;
+function search(st,depth,a,bt,ply){nodes++;if((nodes&1023)===0&&performance.now()>deadline)throw 'time';
+  const ms=legal(st);if(!ms.length)return inCheck(st)?-100000+ply:0;
+  if(depth<=0)return qs(st,a,bt,4);let best=-1e9;
+  for(const m of order(ms)){const v=-search(make(st,m),depth-1,-bt,-a,ply+1);if(v>best)best=v;if(v>a)a=v;if(a>=bt)break}return best}
+function rootSearch(st,depth,noise=4){const ms=order(legal(st));let best=null,bv=-1e9;
+  for(const m of ms){const v=-search(make(st,m),depth,-1e9,-bv+noise,1)+(Math.random()*noise);if(v>bv){bv=v;best=m}}return best}
+// look 3 moves ahead, then 4 if there is time (about 2 seconds at most, even on an older iPad)
+function bestMove(st){nodes=0;deadline=Infinity;let best=rootSearch(st,2);deadline=performance.now()+1800;
+  try{best=rootSearch(st,3)}catch(e){}deadline=Infinity;return best}
+
+/* ---------- pieces (original drawings with friendly faces) ---------- */
+const BODY={
+ p:'<path d="M36 78 Q38 58 44 50 A14 14 0 1 1 56 50 Q62 58 64 78Z"/>',
+ r:'<path d="M30 78 L33 42 L28 42 L28 24 L37 24 L37 31 L45 31 L45 24 L55 24 L55 31 L63 31 L63 24 L72 24 L72 42 L67 42 L70 78Z"/>',
+ n:'<path d="M32 78 Q30 62 40 54 Q44 50 42 46 L32 50 Q26 50 25 44 Q26 32 40 22 L44 12 L50 20 Q70 22 72 46 Q73 64 70 78Z"/>',
+ b:'<path d="M36 78 Q34 64 40 56 Q30 46 36 34 Q42 24 50 18 Q58 24 64 34 Q70 46 60 56 Q66 64 64 78Z"/><circle cx="50" cy="13" r="5"/>',
+ q:'<path d="M32 78 L28 34 L38 48 L42 28 L50 46 L58 28 L62 48 L72 34 L68 78Z"/><circle cx="28" cy="31" r="4"/><circle cx="42" cy="25" r="4"/><circle cx="58" cy="25" r="4"/><circle cx="72" cy="31" r="4"/><circle cx="50" cy="20" r="4.5"/>',
+ k:'<path d="M32 78 Q28 50 36 36 L64 36 Q72 50 68 78Z"/><path d="M46 8 h8 v8 h8 v8 h-8 v12 h-8 v-12 h-8 v-8 h8Z"/>'};
+const EYES={p:[44,56,40],r:[42,58,54],n:[50,60,34],b:[44,56,44],q:[44,56,58],k:[44,56,52]};
+function pieceSvg(p,cls='pc'){if(!p)return '';const t=p.toLowerCase(),W=p!==t,fill=W?'#fffaf0':'#3a3360',line=W?'#3a3360':'#1a1530',eye=W?'#2b2340':'#fff',[x1,x2,y]=EYES[t];
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><g fill="${fill}" stroke="${line}" stroke-width="4" stroke-linejoin="round">${BODY[t]}<rect x="24" y="76" width="52" height="12" rx="6"/></g>
+   <circle cx="${x1}" cy="${y}" r="3.4" fill="${eye}"/>${t==='n'?'':`<circle cx="${x2}" cy="${y}" r="3.4" fill="${eye}"/>`}</svg>`}
+const PNAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+const HOW={p:'The pawn! It walks straight ahead, and catches on a slant.',n:'The knight! It jumps like the letter L.',b:'The bishop! It slides on the slanty lines.',r:'The rook, the castle! It slides straight, up, down, and sideways.',q:'The queen! She goes any way she likes, as far as she likes.',k:'The king! He takes one small step. Keep him safe!'};
+
+/* ---------- players ---------- */
+const AV={
+ buddy:'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#2ec4b6"/><path d="M16 18 L13 6 L23 14Z M44 18 L47 6 L37 14Z" fill="#ffcf1f"/><circle cx="23" cy="27" r="6" fill="#fff"/><circle cx="37" cy="27" r="6" fill="#fff"/><circle cx="24" cy="28" r="2.6" fill="#2b2340"/><circle cx="38" cy="28" r="2.6" fill="#2b2340"/><path d="M22 40 Q30 47 38 40" stroke="#2b2340" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+ grown:'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#5c8fd6"/><circle cx="30" cy="24" r="11" fill="#ffd9b8"/><path d="M12 52 Q30 32 48 52" fill="#ffd9b8"/><circle cx="26" cy="23" r="1.8" fill="#2b2340"/><circle cx="34" cy="23" r="1.8" fill="#2b2340"/><path d="M26 28 Q30 31 34 28" stroke="#2b2340" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+ cpu:'<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" fill="#9b7bff"/><path d="M30 8 V15" stroke="#fff" stroke-width="3"/><circle cx="30" cy="7" r="3.5" fill="#ffcf1f"/><rect x="14" y="15" width="32" height="26" rx="8" fill="#fff"/><circle cx="23" cy="27" r="4.5" fill="#2ec4b6"/><circle cx="37" cy="27" r="4.5" fill="#2ec4b6"/><rect x="22" y="34" width="16" height="3.5" rx="1.75" fill="#2b2340"/><rect x="20" y="43" width="20" height="10" rx="4" fill="#fff"/></svg>'};
+const NAMES={buddy:'Buddy',grown:'Grown-up',cpu:'Robo'};
+// the grown-up can type their own name (kept on this device, shared by Chess, Checkers and Domino Pals)
+NAMES.grown=(localStorage.getItem('portalGrownName')||'').trim()||'Grown-up';
+function editGrown(after){A();const done=()=>{(after||hideCard)()};
+  showCard(`<h2>Grown-up's name</h2><p><input id="gName" maxlength="12" autocomplete="off" value="${esc(NAMES.grown==='Grown-up'?'':NAMES.grown)}" placeholder="Grown-up" style="font:inherit;font-size:28px;font-weight:800;text-align:center;width:min(320px,85%);padding:8px 14px;border-radius:16px;border:3px solid #d9d3e6;color:var(--ink);user-select:text;-webkit-user-select:text"></p><div class="btns"><button class="btn" id="gSave">Save</button><button class="btn alt" id="gBack">Back</button></div>`);
+  const i=$('gName');setTimeout(()=>{i.focus();i.select()},60);
+  $('gSave').onclick=()=>{const v=i.value.trim().slice(0,12);try{v?localStorage.setItem('portalGrownName',v):localStorage.removeItem('portalGrownName')}catch(e){}
+    NAMES.grown=v||'Grown-up';if(NET.ok&&S.me==='grown')send({t:'hi',who:S.me,name:NAMES.grown});if(st)render();refreshLobby();sTap();done()};
+  i.onkeydown=e=>{if(e.key==='Enter')$('gSave').click()};$('gBack').onclick=done}
+const LVLS=[['🐣','Easy'],['🦊','Medium'],['🦉','Hard']];
+const opp=c=>c==='w'?'b':'w';
+
+/* ---------- game state ---------- */
+let mode='local',lvl=0,bottom='w',who={w:'buddy',b:'grown'},mine={w:true,b:true};
+let hintAt=null; // half-move when Buddy last used the hint; it rests on his next turn
+let st,hist=[],sel=-1,targets=[],last=null,hintM=null,heard={},capt={w:[],b:[]},over=false,cpuT=0,waitSaid=0;
+let S={wins:0,games:0,me:'buddy'};try{S=Object.assign(S,JSON.parse(localStorage.getItem('chesspals'))||{})}catch(e){}
+const saveS=()=>{try{localStorage.setItem('chesspals',JSON.stringify(S))}catch(e){}};
+const pack=()=>({st,hist,last,capt,over});
+function saveGame(){if(mode==='net')return;try{localStorage.setItem('chesspals-game',JSON.stringify(Object.assign(pack(),{mode,lvl,bottom,who,mine,hintAt})))}catch(e){}}
+const buddyCol=()=>who.w==='buddy'?'w':who.b==='buddy'?'b':null;
+const buddyHere=()=>{const c=buddyCol();return !!c&&mine[c]};
+const viewToSq=v=>bottom==='b'?63-v:v;
+function sizeBoard(){const portrait=innerWidth<innerHeight*1.25;const bs=portrait?Math.min(innerWidth-28,innerHeight-210):Math.min(innerHeight-28,innerWidth-330);document.documentElement.style.setProperty('--bs',Math.max(240,bs)+'px')}
+function render(){
+  const chk=!over&&inCheck(st)?kingSq(st.b,st.turn):-1;
+  let h='';for(let v=0;v<64;v++){const s=viewToSq(v),r=s>>3,c=s&7,p=st.b[s];
+    const cls=['sq',(r+c)%2?'d':'l'];if(last&&(s===last.from||s===last.to))cls.push('last');if(s===sel)cls.push('sel');if(s===chk)cls.push('chk');
+    if(hintM&&s===hintM.from)cls.push('hf');
+    const t=targets.find(m=>m.to===s);
+    h+=`<div class="${cls.join(' ')}" data-s="${s}">${pieceSvg(p,'pc'+(last&&s===last.to?' moved':''))}${t?(st.b[s]||t.epc!=null?'<span class="ring"></span>':'<span class="dot"></span>'):''}${hintM&&s===hintM.to?'<svg class="star" viewBox="0 0 40 40"><polygon points="20,3 24.5,15 37,15 27,23 31,36 20,28 9,36 13,23 3,15 15.5,15" fill="#ffd23f" stroke="#c9a400" stroke-width="2"/></svg>':''}</div>`}
+  $('board').innerHTML=h;
+  const top=opp(bottom);
+  for(const [c,k] of [[bottom,'B'],[top,'T']]){$('av'+k).innerHTML=AV[who[c]];$('nm'+k).textContent=(mode==='net'&&who[c]!=='cpu'&&NET.other&&!mine[c]&&NET.other.name?NET.other.name:NAMES[who[c]]);
+    $('card'+k).classList.toggle('turn',!over&&st.turn===c);$('cap'+k).innerHTML=capt[c].map(p=>pieceSvg(p,'')).join('')}
+  for(const [c,k] of [[bottom,'B'],[opp(bottom),'T']])$('card'+k).classList.toggle('edit',who[c]==='grown'&&(mode!=='net'||mine[c]));
+  $('cpuThink').hidden=!(mode==='cpu'&&!over&&who[st.turn]==='cpu');
+  const sc=buddyCol();$('hint').hidden=!buddyHere();$('hint').disabled=over||st.turn!==sc||!mine[sc];
+  const rest=!$('hint').disabled&&!hintReady();$('hint').classList.toggle('rest',rest);$('hint').querySelector('.zz').hidden=!rest;
+  $('undo').disabled=!hist.length;
+  $('netSt').hidden=!(mode==='net'&&!NET.ok);if(mode==='net'&&!NET.ok)$('netSt').textContent=NET.role==='guest'?'Lost the other screen… trying again':'Waiting for the other screen…';
+}
+function tap(s){if(over)return;A();
+  if(!mine[st.turn]){const now=Date.now();if(now-waitSaid>3000){waitSaid=now;say(who[st.turn]==='cpu'?'Robo is thinking…':`Wait for ${who[st.turn]==='grown'&&mode==='net'&&NET.other?NET.other.name||'the other player':NAMES[who[st.turn]]}!`)}return}
+  const p=st.b[s],mv=targets.find(m=>m.to===s);
+  if(mv){doMove(mv);return}
+  if(p&&colOf(p)===st.turn){sel=s;targets=legal(st).filter(m=>m.from===s);sTap();
+    const t=p.toLowerCase();if(who[st.turn]==='buddy'){if(!heard[t]){heard[t]=1;say(HOW[t])}else say(PNAME[t]+(targets.length?'':". It can't move right now."))}
+    if(hintM&&s!==hintM.from)hintM=null;render();return}
+  sel=-1;targets=[];render()}
+// apply a move here (remote=true when it came from the other screen)
+function doMove(m,remote){hist.push(JSON.stringify({st,last,capt}));
+  st=make(st,m);last={from:m.from,to:m.to};sel=-1;targets=[];hintM=null;
+  if(m.cap)capt[colOf(m.p)].push(m.cap);
+  const nl=legal(st),chk=inCheck(st);
+  if(!nl.length||st.b.filter(Boolean).length===2)over=true;
+  if(mode==='net'&&!remote)send({t:'state',g:pack(),ev:{p:m.p,cap:m.cap||null,promo:m.promo||null}});
+  afterMove(m,nl,chk)}
+function afterMove(m,nl,chk){
+  if(m.cap)sCap();else sMove();render();saveGame();
+  if(over)return setTimeout(()=>endGame(!nl.length&&chk?opp(st.turn):'draw'),500);
+  if(chk)sChk();
+  const next=st.turn,mover=opp(next),nWho=who[next],mWho=who[mover],nm=nWho==='buddy'?', Buddy':'',X=m.cap?PNAME[m.cap.toLowerCase()]:'';
+  let t='';
+  if(m.promo)t=mWho==='buddy'?'Wow, Buddy! Your pawn became a queen!':'The pawn became a queen!';
+  else if(chk)t=mine[next]?(nWho==='buddy'?'Check! Buddy, your king is in danger! Move him to safety.':'Check! Your king is in danger!'):(mWho==='buddy'?'Check! You are attacking the king!':'Check!');
+  else if(m.cap&&mine[mover]&&mWho==='buddy')t=`Great, Buddy! You caught the ${X}!`;
+  else if(m.cap&&mine[next])t=`Oh! Your ${X} got caught. Your turn${nm}!`;
+  else if(m.cap&&mWho==='cpu')t=`Robo caught your ${X}!`;
+  else if(mine[next]&&(mode!=='local'||nWho==='buddy'))t=`Your turn${nm}!`;
+  if(t)say(t);
+  cpuTurn()}
+function endGame(win){ // win = winning colour or 'draw'
+  const ww=win==='draw'?null:who[win];
+  if(mode!=='net'||buddyHere()){S.games++;if(ww==='buddy')S.wins++;saveS()}
+  if(ww){sWin();if(ww==='buddy'||mine[win])confetti()}
+  const title=!ww?'A tie! 🤝':ww==='buddy'?'Buddy wins! 🏆':ww==='cpu'?'Robo wins! 🤖':(mode==='net'&&NET.other&&!mine[win]?esc(NET.other.name):esc(NAMES.grown))+' wins! 🤝';
+  say(!ww?"It's a tie! Nobody can win. Good game!":ww==='buddy'?'Checkmate! Buddy wins! Hooray!':ww==='cpu'?'Checkmate! Robo wins this time. Good game, Buddy! Try again?':'Checkmate! Good game!');
+  showCard(`<h2>${title}</h2><p>${ww?'Checkmate!':''}</p><div class="btns"><button class="btn" id="again">Play again</button><button class="btn alt" id="look">Look at the board</button></div>`);
+  $('again').onclick=newGame;$('look').onclick=hideCard}
+function confetti(){const cs=['#ff6b5b','#ffcf1f','#2fbf4a','#5cc8ff','#ff5fb0'];for(let i=0;i<50;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cs[i%5];c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3600)}}
+const showCard=h=>{$('card').innerHTML=h;$('ov').hidden=false};
+const hideCard=()=>{$('ov').hidden=true};
+
+/* ---------- the computer player ---------- */
+function cpuPick(s){const ms=legal(s);if(!ms.length)return null;
+  const rnd=()=>ms[Math.floor(Math.random()*ms.length)];
+  if(lvl===0)return Math.random()<.6?rnd():rootSearch(s,0,150); // easy: mostly silly moves, so Buddy can win
+  if(lvl===1)return Math.random()<.15?rnd():rootSearch(s,1,40);
+  return bestMove(s)}
+function cpuTurn(){clearTimeout(cpuT);if(mode!=='cpu'||over||who[st.turn]!=='cpu')return;render();
+  const ref=st;cpuT=setTimeout(()=>{if(st!==ref||over)return;const m=cpuPick(st);if(m)doMove(m)},lvl===2?250:800)}
+
+/* ---------- starting games ---------- */
+function setup(m,o){mode=m;clearTimeout(cpuT);
+  if(m==='local'){who={[o.col]:'buddy',[opp(o.col)]:'grown'};mine={w:true,b:true};bottom=o.col}
+  else if(m==='cpu'){lvl=o.lvl;who={[o.col]:'buddy',[opp(o.col)]:'cpu'};mine={[o.col]:true,[opp(o.col)]:false};bottom=o.col}
+  else{who={[o.col]:S.me,[opp(o.col)]:(NET.other&&NET.other.who)||'grown'};mine={[o.col]:true,[opp(o.col)]:false};bottom=o.col}}
+function fresh(){hintAt=null;st=newState();hist=[];sel=-1;targets=[];last=null;hintM=null;heard={};capt={w:[],b:[]};over=false}
+function menu(){A();
+  showCard(`<h2>How do we play?</h2><div class="modes">
+    <button id="mLocal"><svg viewBox="0 0 120 80"><rect x="22" y="6" width="76" height="68" rx="10" fill="#2b2340"/><rect x="28" y="12" width="64" height="56" rx="4" fill="#7cc46a"/><g transform="translate(30 22) scale(.5)">${AV.buddy.replace(/<\/?svg[^>]*>/g,'')}</g><g transform="translate(60 22) scale(.5)">${AV.grown.replace(/<\/?svg[^>]*>/g,'')}</g></svg>Together here</button>
+    <button id="mNet"><svg viewBox="0 0 120 80"><rect x="4" y="14" width="62" height="40" rx="5" fill="#2b2340"/><rect x="9" y="19" width="52" height="30" rx="2" fill="#8fdcff"/><path d="M0 58 H70 L64 66 H6Z" fill="#9aa3ad"/><rect x="76" y="10" width="40" height="58" rx="7" fill="#2b2340"/><rect x="81" y="15" width="30" height="48" rx="3" fill="#8fdcff"/><g transform="translate(86 27) scale(.34)">${AV.buddy.replace(/<\/?svg[^>]*>/g,'')}</g><g transform="translate(25 24) scale(.34)">${AV.grown.replace(/<\/?svg[^>]*>/g,'')}</g></svg>Two screens</button>
+    <button id="mCpu"><svg viewBox="0 0 120 80"><g transform="translate(30 10) scale(1)">${AV.cpu.replace(/<\/?svg[^>]*>/g,'')}</g></svg>Play Robo</button></div>
+    ${resumeG?`<div class="btns"><button class="btn alt" id="mResume">↩ Keep playing the last game</button></div>`:''}
+    <p style="margin:10px 0 0"><button id="mName" style="font-size:19px;font-weight:800;color:#5c8fd6">✏️ ${esc(NAMES.grown)}</button></p>`);
+  $('mName').onclick=()=>editGrown(menu);
+  if(resumeG)$('mResume').onclick=()=>{A();const g=resumeG;resumeG=null;({mode,lvl,bottom,who,mine}=g);applyG(g);hintAt=g.hintAt??null;hideCard();render();cpuTurn()};
+  say('How do you want to play? Together here, on two screens, or against Robo the robot?');
+  $('mLocal').onclick=()=>{if(NET.role)netStop();pickColor(col=>{setup('local',{col});start()})};
+  $('mNet').onclick=()=>{A();lobby(NET.ok||NET.role?'room':'choose')};
+  $('mCpu').onclick=()=>{if(NET.role)netStop();pickLevel()}}
+function pickLevel(){showCard(`<h2>How strong is Robo?</h2><div class="pickc">${LVLS.map(([e,n],i)=>`<button data-l="${i}"><span style="font-size:64px;line-height:1">${e}</span><span>${n}</span></button>`).join('')}</div>`);
+  say('How strong is Robo? Easy, medium, or hard?');
+  $('card').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;pickColor(col=>{setup('cpu',{col,lvl:l});start()})})}
+function pickColor(cb,q='Which pieces for Buddy?'){A();
+  showCard(`<h2>${q}</h2><div class="pickc"><button id="pw">${pieceSvg('K','')}<span>White</span></button><button id="pb">${pieceSvg('k','')}<span>Black</span></button></div><p>White goes first.</p>`);
+  say(q.replace('Buddy?','Buddy? White or black? White goes first.'));
+  $('pw').onclick=()=>cb('w');$('pb').onclick=()=>cb('b')}
+function start(){A();resumeG=null;fresh();hideCard();render();saveGame();
+  const sc=buddyCol(),first=who.w;
+  say(sc==='w'?'Buddy plays white and goes first! Tap a piece to see where it can go.':first==='cpu'?'Buddy plays black. Robo goes first!':mode==='net'&&mine.w?'You play white. You go first!':mode==='net'?`You play black. ${NET.other&&NET.other.name||'The other player'} goes first!`:'Buddy plays black. The grown-up goes first!');
+  cpuTurn()}
+function newGame(){if(mode==='net'&&NET.ok){if(NET.role==='host')pickNetColor();else{send({t:'again'});showCard('<h2>New game</h2><p>Waiting for the other screen to pick pieces…</p><div class="btns"><button class="btn alt" id="nmenu">Other games</button></div>');$('nmenu').onclick=()=>{netStop();menu()}}}else menu()}
+function pickNetColor(){pickColor(col=>{setup('net',{col});fresh();hideCard();render();send({t:'start',hostCol:col,g:pack()});start()},'Which pieces do you want?')}
+
+// the hint can be used every second turn: after using it, it rests for Buddy's next turn
+function hintReady(){const n=hist.length;return hintAt==null||n===hintAt||n<hintAt||n>=hintAt+4}
+$('hint').onclick=()=>{const sc=buddyCol();if(over||st.turn!==sc||!mine[sc])return;A();
+  if(!hintReady()){say('The light bulb is sleeping this turn. You can do it, Buddy! It wakes up next turn.');return}
+  hintAt=hist.length;saveGame();
+  $('hint').disabled=true;$('hint').classList.add('think');setTimeout(()=>{const m=bestMove(st);$('hint').classList.remove('think');if(!m)return;hintM=m;sel=m.from;targets=legal(st).filter(x=>x.from===m.from);render();
+    const t=m.p.toLowerCase();say(`Try your ${PNAME[t]}! Move it to the star.${m.cap?` You can catch the ${PNAME[m.cap.toLowerCase()]}!`:''}`)},60)};
+$('undo').onclick=()=>{if(!hist.length)return;clearTimeout(cpuT);
+  const back=()=>{const h=JSON.parse(hist.pop());st=h.st;last=h.last;capt=h.capt};back();
+  if(mode==='cpu')while(hist.length&&who[st.turn]==='cpu')back(); // take back Robo's move too
+  over=false;sel=-1;targets=[];hintM=null;hideCard();render();saveGame();
+  if(mode==='net')send({t:'state',g:pack(),ev:null});cpuTurn()};
+$('newg').onclick=newGame;
+for(const id of ['cardT','cardB'])$(id).addEventListener('click',e=>{if(e.currentTarget.classList.contains('edit')&&$('ov').hidden)editGrown()});
+$('board').addEventListener('pointerdown',e=>{const q=e.target.closest('.sq');if(!q)return;e.preventDefault();tap(+q.dataset.s)});
+addEventListener('resize',sizeBoard);
+
+/* ---------- two screens (PeerJS, same room-with-animals idea as Munchy's Maze) ---------- */
+const ANIMALS=['🐮','🐸','🦆','🐷','🐵','🐶','🐱','🐰'],ANAMES=['cow','frog','duck','pig','monkey','dog','cat','bunny'],PFX='kidsportal-chess-';
+let NET={view:null,role:null,peer:null,conn:null,code:null,typed:[],ok:false,other:null,status:''};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function send(m){if(NET.conn&&NET.conn.open)try{NET.conn.send(m)}catch(e){}}
+function loadPeer(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='../wheelie-race/peerjs.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const XSVG='<svg viewBox="0 0 40 40"><path d="M11 11L29 29M29 11L11 29" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
+function lobby(v){NET.view=v;$('lob').hidden=false;refreshLobby()}
+function refreshLobby(){if(!NET.view)return;const L=$('lobC');
+  const whoPick=`<p class="st" style="margin-top:8px">Who plays on this screen?</p><div class="whop">${['buddy','grown'].map(k=>`<button data-w="${k}" class="${S.me===k?'on':''}">${AV[k]}<span>${esc(NAMES[k])}</span></button>`).join('')}</div>`;
+  let h=`<button class="x" id="lx" aria-label="Close">${XSVG}</button>`;
+  if(NET.view==='choose')h+=`<h2>Two screens</h2>${whoPick}<div class="big"><button id="lh"><svg viewBox="0 0 120 90"><rect x="18" y="8" width="84" height="56" rx="6" fill="#2b2340"/><rect x="24" y="14" width="72" height="44" rx="3" fill="#8fdcff"/><path d="M4 70 H116 L108 82 H12Z" fill="#9aa3ad"/></svg>Make a room</button><button id="lj"><svg viewBox="0 0 120 90"><rect x="22" y="4" width="76" height="82" rx="10" fill="#2b2340"/><rect x="28" y="10" width="64" height="70" rx="4" fill="#8fdcff"/></svg>Join a room</button></div><p class="st">One screen makes a room. The other screen joins it.</p>`;
+  else{if(NET.role==='host')h+=`<h2>Your room</h2>${NET.ok?'':whoPick}<p class="st">Tap these animals on the other screen:</p><div class="code">${NET.code?NET.code.map(i=>`<span aria-label="${ANAMES[i]}">${ANIMALS[i]}</span>`).join(''):'<span></span><span></span><span></span>'}</div>`;
+    else h+=`<h2>Join a room</h2>${NET.ok?'':whoPick}<div class="code">${[0,1,2].map(k=>`<span>${NET.typed[k]!=null?ANIMALS[NET.typed[k]]:''}</span>`).join('')}</div>${NET.ok||NET.typed.length>=3?'':`<div class="zoo">${ANIMALS.map((a,i)=>`<button data-a="${i}" aria-label="${ANAMES[i]}">${a}</button>`).join('')}</div>`}`;
+    h+=`<p class="st" aria-live="polite">${esc(NET.status||'')}</p><div class="btns">${NET.ok&&NET.role==='host'?`<button class="btn" id="lgo">Pick pieces</button>`:''}${NET.ok&&mode==='net'?`<button class="btn" id="lback">Back to the game</button>`:''}<button class="btn alt" id="lstop">${NET.ok?'Stop two screens':'Back'}</button></div>`}
+  L.innerHTML=h;
+  $('lx').onclick=()=>{$('lob').hidden=true;NET.view=null};
+  L.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.me=b.dataset.w;saveS();sTap();say(NAMES[S.me]);refreshLobby()});
+  if($('lh'))$('lh').onclick=()=>{A();netHost()};
+  if($('lj'))$('lj').onclick=()=>{A();NET.role='guest';NET.typed=[];NET.status='';lobby('room');say('Tap the animals you see on the other screen!')};
+  if($('lgo'))$('lgo').onclick=()=>{$('lob').hidden=true;NET.view=null;pickNetColor()};
+  if($('lback'))$('lback').onclick=()=>{$('lob').hidden=true;NET.view=null};
+  if($('lstop'))$('lstop').onclick=()=>{netStop();lobby('choose')};
+  L.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{A();const i=+b.dataset.a;NET.typed.push(i);sTap();say(ANAMES[i]);if(NET.typed.length>=3){NET.code=NET.typed.slice(0,3);netJoin()}else refreshLobby()})}
+function netStop(){clearInterval(NET.rt);clearTimeout(NET.jt);const c=NET.conn,p=NET.peer;NET.conn=null;NET.peer=null;try{c&&c.close()}catch(e){}try{p&&p.destroy()}catch(e){}
+  NET={view:NET.view,role:null,peer:null,conn:null,code:null,typed:[],ok:false,other:null,status:''};if(mode==='net'){mode='local';mine={w:true,b:true}}}
+async function netHost(){netStop();NET.role='host';NET.status='Making a room…';lobby('room');
+  try{await loadPeer()}catch(e){NET.status='Could not load. Is the internet on?';refreshLobby();return}
+  const open=()=>{NET.code=[0,0,0].map(()=>Math.floor(Math.random()*8));const p=new Peer(PFX+NET.code.join(''));NET.peer=p;
+    p.on('open',()=>{if(NET.peer!==p)return;NET.status='Waiting for the other screen…';refreshLobby();say('Tap '+NET.code.map(i=>'the '+ANAMES[i]).join(', ')+' on the other screen.')});
+    p.on('connection',c=>{if(NET.peer===p)attach(c)});
+    p.on('disconnected',()=>{if(NET.peer===p&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1500)});
+    p.on('error',e=>{if(NET.peer!==p)return;if(e.type==='unavailable-id'){p.destroy();open()}else if(!NET.ok){NET.status='Could not reach the room server. Try again.';refreshLobby()}})};
+  open()}
+async function netJoin(){NET.status='Looking for the room…';refreshLobby();
+  try{await loadPeer()}catch(e){NET.status='Could not load. Is the internet on?';NET.typed=[];refreshLobby();return}
+  if(!NET.peer||NET.peer.destroyed){const p=new Peer();NET.peer=p;
+    p.on('error',e=>{if(NET.peer!==p)return;if(e.type==='peer-unavailable'){if(!NET.again)joinFail()}else if(!NET.ok&&!NET.again){NET.status='Could not reach the room server. Try again.';NET.typed=[];refreshLobby()}});
+    p.on('disconnected',()=>{if(NET.peer===p&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1500)})}
+  const p=NET.peer,go=()=>{if(NET.peer!==p)return;attach(p.connect(PFX+NET.code.join(''),{reliable:true}));clearTimeout(NET.jt);NET.jt=setTimeout(()=>{if(!NET.ok&&!NET.again)joinFail()},10000)};
+  p.open?go():p.once('open',go)}
+function joinFail(){if(NET.ok)return;NET.typed=[];NET.status='No room with those animals. Try again!';sNo();say('Hmm, no room with those animals. Try again!');refreshLobby()}
+function attach(c){const old=NET.conn;NET.conn=c;if(old&&old!==c)try{old.close()}catch(e){}
+  c.on('open',()=>{if(NET.conn!==c)return;NET.ok=true;NET.again=false;clearTimeout(NET.jt);clearInterval(NET.rt);NET.status='Connected!';send({t:'hi',who:S.me,name:NAMES[S.me]});refreshLobby();if(mode==='net')render()});
+  c.on('data',m=>{if(NET.conn===c)onMsg(m)});
+  c.on('close',()=>{if(NET.conn!==c)return;NET.conn=null;NET.ok=false;lost()});
+  c.on('error',()=>{})}
+function lost(){if(mode==='net'){render();say('Oops, we lost the other screen.')}
+  NET.status=NET.role==='host'?'Waiting for the other screen…':'Lost the room. Trying again…';refreshLobby();
+  if(NET.role==='guest'&&NET.code){NET.again=true;clearInterval(NET.rt);NET.rt=setInterval(()=>{if(NET.ok){clearInterval(NET.rt);return}netJoin()},4000)}}
+function applyG(g){st=g.st;hist=g.hist;last=g.last;capt=g.capt;over=g.over;sel=-1;targets=[];hintM=null}
+function onMsg(m){if(!m||!m.t)return;
+  if(m.t==='hi'){const first=!NET.other;NET.other={who:m.who==='buddy'?'buddy':'grown',name:String(m.name||'Friend').slice(0,12)};
+    if(first)say(NET.other.name+' is here!'+(NET.role==='host'?' Tap pick pieces to start.':' Waiting for the other screen to pick pieces.'));
+    NET.status=NET.other.name+' is here!';refreshLobby();
+    // the room maker re-sends the game if the other screen joins again in the middle
+    if(NET.role==='host'&&mode==='net'&&st)send({t:'start',hostCol:bottom,g:pack(),resume:1});
+    if(mode==='net'){who[opp(bottom)]=NET.other.who;render()}}
+  else if(m.t==='start'){setup('net',{col:opp(m.hostCol)});applyG(m.g);$('lob').hidden=true;NET.view=null;hideCard();render();
+    if(!m.resume){heard={};say(buddyCol()===bottom&&bottom==='w'?'Buddy plays white and goes first! Tap a piece to see where it can go.':bottom==='w'?'You play white. You go first!':'You play black. The other screen goes first!')}}
+  else if(m.t==='state'){const wasOver=over;applyG(m.g);
+    if(m.ev){const chk=inCheck(st),nl=legal(st);afterMove({p:m.ev.p,cap:m.ev.cap,promo:m.ev.promo},nl,chk)}else{hideCard();render()}}
+  else if(m.t==='again'&&NET.role==='host')pickNetColor()}
+
+/* ---------- open ---------- */
+sizeBoard();
+// on entry always ask how to play; an unfinished game can still be picked up with "Keep playing"
+let resumeG=null;try{const g=JSON.parse(localStorage.getItem('chesspals-game'));if(g&&g.st&&!g.over&&g.mode!=='net')resumeG=g}catch(e){}
+fresh();render();menu();
+</script>
+</body>
+</html>
