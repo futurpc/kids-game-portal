@@ -4,6 +4,8 @@ A small collection of browser games for young kids. Every game uses big tap targ
 
 Open `index.html` (or serve the folder from any static host). The portal links to each game.
 
+<p align="center"><img src="screenshots/portal.png" alt="The portal home screen with a tile for each game" width="480"></p>
+
 ## Games
 
 | Game | Ages | What it is |
@@ -22,6 +24,31 @@ Open `index.html` (or serve the folder from any static host). The portal links t
 | [Little Grill Masters](games/grill-masters/) | 4–8 | A backyard barbecue: animal customers order food and Chef Rocco the raccoon shows how each cut cooks. |
 
 The age ranges are rough guides. Younger kids may need a grown-up nearby for the faster games.
+
+## Screenshots
+
+<table>
+<tr>
+<td align="center"><a href="games/build-a-vehicle/"><img src="screenshots/build-a-vehicle.png" alt="Build-a-Vehicle" width="260"></a><br>Build-a-Vehicle</td>
+<td align="center"><a href="games/math-monsters/"><img src="screenshots/math-monsters.png" alt="Math Monsters" width="260"></a><br>Math Monsters</td>
+<td align="center"><a href="games/munchy-maze/"><img src="screenshots/munchy-maze.png" alt="Munchy's Maze" width="260"></a><br>Munchy's Maze</td>
+</tr>
+<tr>
+<td align="center"><a href="games/rocket-pinball/"><img src="screenshots/rocket-pinball.png" alt="Rocket Pinball" width="260"></a><br>Rocket Pinball</td>
+<td align="center"><a href="games/wheelie-race/"><img src="screenshots/wheelie-race.png" alt="Wheelie Race" width="260"></a><br>Wheelie Race</td>
+<td align="center"><a href="games/munchy-jump/"><img src="screenshots/munchy-jump.png" alt="Munchy Jump" width="260"></a><br>Munchy Jump</td>
+</tr>
+<tr>
+<td align="center"><a href="games/memory-pairs/"><img src="screenshots/memory-pairs.png" alt="Memory Pairs" width="260"></a><br>Memory Pairs</td>
+<td align="center"><a href="games/key-pops/"><img src="screenshots/key-pops.png" alt="Key Pops" width="260"></a><br>Key Pops</td>
+<td align="center"><a href="games/chess-pals/"><img src="screenshots/chess-pals.png" alt="Chess Pals" width="260"></a><br>Chess Pals</td>
+</tr>
+<tr>
+<td align="center"><a href="games/checkers-pals/"><img src="screenshots/checkers-pals.png" alt="Checkers Pals" width="260"></a><br>Checkers Pals</td>
+<td align="center"><a href="games/domino-pals/"><img src="screenshots/domino-pals.png" alt="Domino Pals" width="260"></a><br>Domino Pals</td>
+<td align="center"><a href="games/grill-masters/"><img src="screenshots/grill-masters.png" alt="Little Grill Masters" width="260"></a><br>Little Grill Masters</td>
+</tr>
+</table>
 
 ## Tech
 
